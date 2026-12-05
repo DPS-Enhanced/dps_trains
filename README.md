@@ -28,7 +28,10 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   clients.
 - **5 December 2026, on the test server:** the first boot with
   `prompt_train_bullet` froze the join (Invalid handle at INIT_SESSION). It is
-  off while that is found; the metros run on their own.
+  off while that is found. Meanwhile the city line runs the metros and the big
+  loop runs two of the game's own mixed freight trains (`configs/freight.lua`,
+  set 2), which pass stations without stopping. Freight is on only while the
+  bullet pack is off.
 - **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
   The metro is the game's own.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
