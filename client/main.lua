@@ -279,6 +279,20 @@ RegisterNetEvent("Ehbw-Trains:createTrainEntity", function (coordinates, data)
     lib.print.debug(("Train created with client id %i"):format(train))
     SetMissionTrainCoords(train, coordinates.x, coordinates.y, coordinates.z)
 
+    -- DPS Enhanced: the set numbers in shared/variations.lua are a guess until seen. Say in the
+    -- server log which engine this number gave, so a wrong number shows on the first train.
+    do
+        local expected = TrainModels[data.variation] and TrainModels[data.variation][1]
+        local got = GetEntityModel(train)
+        local line = ('[dps_trains] variation %d gave engine %d, expected %s: %s'):format(
+            data.variation, got, tostring(expected), expected == got and 'right' or 'WRONG')
+        if GetResourceState('dps_core') == 'started' then
+            pcall(function() exports.dps_core:Log(line, expected == got and 'info' or 'warn') end)
+        else
+            print(line)
+        end
+    end
+
     local carriageCount = 0
     creatingTrains[train] = true
     IterateChainLink(train, function(carriage)

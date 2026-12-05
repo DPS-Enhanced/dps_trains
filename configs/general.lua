@@ -3,40 +3,17 @@ local config = {}
 -- A fallback list if a train variation is not loaded in data/tracks.lua.
 -- You should aim to add all train models in your server.
 config.trainModels = {
-    -- MUST match what [dps]/dps-trains-stock actually streams.
-    -- client/main.lua falls back to this whole list when a variation is
-    -- not in its per-variation table, and loadModels blocks on each entry
-    -- until it times out. Listing a model the server does not ship makes
-    -- every train creation exceed the server's 10s window, which surfaces
-    -- as "failed to create train in time" with no other error.
-    -- The stock pack shipped 30 models; only these are streamed now.
-    `freightcaboose`,
-    `freightflat`,
-    `freightflatlogs`,
-    `freightgondola`,
-    `freighttanklong`,
-    `sd70mac`,
-    `streak`,
-    `streakc`,
-    `streakcab`,
-    `streakcoaster`,
-    `streakcoasterc`,
-    `streakcoastercab`,
+    -- MUST match what the server actually streams. client/main.lua falls back to this whole
+    -- list when a variation is not in its per-variation table, and loadModels blocks on each
+    -- entry until it times out. A model the server does not ship makes every train creation
+    -- exceed the server's 10s window ("failed to create train in time").
+    -- DPS Enhanced: the game's own metro, and the AERION bullet train (prompt_train_bullet).
     `metrotrain`,
-    `facametrotrain`,   -- DPS 2026-11-02: the Rags metro, now the metro_config01 carriage
+    `prompt_bt_head`,
+    `prompt_bt_bistro`,
+    `prompt_bt_pass`,
+    `prompt_bt_tail`,
 }
-
-if not isServer then
-    -- Include freightcar2 if exists (added in b2372)
-    if gameBuild >= 2372 then
-        config.trainModels[#config.trainModels+1] = `freightcar2`
-    end
-
-    -- Include freightcar3 if exists (added in b3407)
-    if gameBuild >= 3407 then
-        config.trainModels[#config.trainModels+1] = `freightcar3`
-    end
-end
 
 --- DEVELOPMENT OPTION 
 --- Should we enable the parser. This is used to generate track data for the server to consume. Needed if you have custom addon tracks

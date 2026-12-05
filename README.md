@@ -1,15 +1,64 @@
 <p align="center"><img src=".github/dps-logo.svg" alt="DelPerroSands" width="360"></p>
 
-# dps-trains
+# dps_trains
 
-The DelPerroSands railway: a scheduled passenger service on the heavy-rail
-loop and a metro on the city line, with real station stops, live arrival times
-on the phone, and trains that run to a timetable whether or not anyone is
-watching them.
+The DelPerroSands railway for FiveM on GTAV Enhanced: the game's own metro on
+the city line and the AERION bullet train on the big loop, with real station
+stops and trains that run to a timetable whether or not anyone is watching them.
 
 Forked from [Ehbw-Trains](https://github.com/Ehbw) and substantially rewritten.
 Credit to the upstream author for the track-node architecture and train
-tracking that everything here is built on.
+tracking that everything here is built on. This is the Enhanced build of
+[dps-trains](https://github.com/DaemonAlex/dps-trains); the sections below that
+talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
+
+## On DPS Enhanced (2.0.0)
+
+| | |
+|---|---|
+| **The big loop** (track 0) | 2 AERION bullet trains, half the loop apart, 28 m/s (~63 mph) |
+| **City line** (track 3) | 3 of the game's own yellow metros, 20.1 m/s (~45 mph) |
+| **Freight, cable car** | off |
+
+- **The bullet train** is `prompt_train_bullet` by Prompt Studio (a paid asset
+  pack). It adds one train set to the game and nothing else. Start it before
+  this resource.
+- **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
+  The metro is the game's own.
+- **One place for the train set numbers:** `shared/variations.lua`. The game
+  numbers its train sets; the bullet train is appended after the game's own.
+  Prompt puts it at 28, which puts the game's metro at 27. Every train the
+  client creates writes a line to the server log through `dps_core`:
+  `[dps_trains] variation 28 gave engine ..., expected ...: right` (or `WRONG`).
+  If it says WRONG, set the right number in `server.cfg`, with `setr` so the
+  client sees it too:
+
+  ```cfg
+  setr dps_trains:metroVariation 27
+  setr dps_trains:bulletVariation 28
+  ```
+
+  A number past the end of the game's list crashes clients, so only ever move
+  these to a number the log has shown.
+- **Doors and seats on the bullet train** come from Prompt's own train script,
+  which we do not run. Here the bullet train drives and stops at stations;
+  boarding is `dps-traintools`.
+- **Station announcements** need `dps-voice`, which is not on the Enhanced
+  server yet. Without it, nothing is said and nothing is logged.
+- `game 'gta5enhanced'`. The resource is named `dps_trains`; the old name
+  `dps-trains` is still accepted.
+
+Install on Enhanced:
+
+```cfg
+ensure ox_lib
+ensure prompt_train_bullet
+ensure dps_trains
+```
+
+Then a full server restart and a new join: the game reads train sets only at join.
+
+Not yet seen in game.
 
 ## What it is for
 
@@ -354,6 +403,8 @@ the server console. Use it after adding track data.
 | `dps-traintracks` | extra track data, no scripts |
 
 ## Recent changes
+
+- **5 December 2026. DPS Enhanced, 2.0.0.** Runs on GTAV Enhanced. The big loop runs two AERION bullet trains (prompt_train_bullet); the city line runs three of the game's own metros. dps-trains-stock is not used. Train set numbers moved to `shared/variations.lua`, settable from server.cfg, and every new train logs whether its number gave the right train. Station announcements are skipped when dps-voice is not running.
 
 - **12 November 2026. Station names put right.** Every metro stop now carries the game's own station name, the same name the HUD shows. Five stops were named for the wrong place (for example, Puerto Del Sol was announced as Little Seoul), 11 of the 21 stops had no name, and Davis was missing. Both platforms of a station now share its name. On the country line, Paleto Bay was keyed to the wrong stop node and so had no name. The list was checked stop by stop against the nearest game station.
 - **10 November 2026.** Train list updated for the stock now running.

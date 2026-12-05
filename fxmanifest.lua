@@ -1,13 +1,13 @@
 fx_version 'cerulean'
 use_experimental_fxv2_oal 'yes'
 lua54 'yes'
-game 'gta5'
+game 'gta5enhanced'
 
-name 'dps-trains'
-author 'Ehbw (ethan@ehbw.uk)'  -- upstream engine, integrated for DPS
-version '1.0.0'
+name 'dps_trains'
+author 'DPS Enhanced. Engine by Ehbw (ethan@ehbw.uk).'
+version '2.0.0'
 
-description 'DPS train system - Ehbw engine driving BigDaddy Trains Overhauled rolling stock'
+description 'DPS Enhanced railway: the game metro on the city line, the AERION bullet train (prompt_train_bullet) on the big loop'
 
 dependencies
 {
@@ -17,6 +17,8 @@ dependencies
 }
 
 shared_script '@ox_lib/init.lua'
+
+shared_script 'shared/variations.lua'  -- DPS Enhanced: which train set each line runs, one place for both sides
 
 shared_script 'shared/stations.lua'  -- DPS 2026-10-31: one station list for both the client's proximity test and the server's names, so they cannot drift apart
 

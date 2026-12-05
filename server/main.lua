@@ -1,6 +1,6 @@
 if not lib.checkDependency('ox_lib', '3.21.0', true) then return end
 
-if not (cache.resource == "Ehbw-Trains-dev" or cache.resource == "Ehbw-Trains" or cache.resource == "dps-trains") then
+if not (cache.resource == "Ehbw-Trains-dev" or cache.resource == "Ehbw-Trains" or cache.resource == "dps-trains" or cache.resource == "dps_trains") then
     lib.print.warn(("Ehbw-Trains resource name has been changed, No addons will work until the name is reverted"))
 end
 
@@ -1234,7 +1234,7 @@ RegisterCommand('boarddebug', function(src)
         print(('[boarddebug] train %d: trackIndex=%s currentNode=%s')
             :format(i, tostring(tr and tr.trackIndex), tostring(tr and tr.currentNode)))
     end
-    local board = exports['dps-trains']:getArrivalBoard()
+    local board = exports[cache.resource]:getArrivalBoard()
     local withArr = 0
     for _, e in ipairs(board) do if #e.arrivals > 0 then withArr = withArr + 1 end end
     print(('[boarddebug] board entries = %d, with arrivals = %d'):format(#board, withArr))
