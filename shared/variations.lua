@@ -26,6 +26,8 @@ TrainVariations = {
 -- checks the engine it got against the first one.
 TrainModels = {
     [TrainVariations.metro] = { `metrotrain` },
+    -- the game's own mixed freight (freight_config2), on the big loop while the bullet pack is off
+    [2] = { `freight`, `freightcont2`, `freightcont1`, `freightgrain`, `tankercar`, `freightcar` },
 }
 if TrainVariations.bulletOn then
     TrainModels[TrainVariations.bullet] = { `prompt_bt_head`, `prompt_bt_bistro`, `prompt_bt_pass`, `prompt_bt_tail` }

@@ -1,7 +1,9 @@
 local config = {}
 
 --- Freight trains
-config.enabled = false  -- docks land on track 0 (mainline); need real dock siding track
+-- DPS Enhanced: the game's own freight runs the big loop while the bullet train pack is off
+-- (Damon 2026-12-05: "just get the trains active again"). With the pack on, the bullet trains have it.
+config.enabled = not TrainVariations.bulletOn
 
 -- Can players drive freight trains (required enablePlayingDriving to be enabled in general.lua)
 config.enablePlayerDriving = true
@@ -45,9 +47,17 @@ config.trainBlipName = "Train"
 
 --- Should freight trains bother to stop at stations defined on the track (there is only one in base GTA 5, At the power station)
 --- If false the trains will never stop at this (or other defined) stations 
-config.shouldStopAtStations = true
+config.shouldStopAtStations = false  -- DPS Enhanced: freight passes stations; it carries no one
 
 config.startLocations = {
+    -- DPS Enhanced: two of the game's own mixed freight sets (freight_config2: containers, grain,
+    -- tanker) on the big loop, half the loop apart, the same spots the bullet trains use.
+    -- Set 2 is one of the game's first sets, so its number never moves.
+    {coords = vec3(1084.480, 3231.450, 39.256), direction = true, variation = 2, speed = 20.0, doors = false},
+    {coords = vec3(627.972, -1309.900, 20.642), direction = true, variation = 2, speed = 20.0, doors = false},
+}
+
+config.oldStartLocations = {
     -- 6 passenger trains, alternating the two consists. No freight - every
     -- train stops and opens doors.
     --
