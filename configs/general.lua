@@ -7,13 +7,15 @@ config.trainModels = {
     -- list when a variation is not in its per-variation table, and loadModels blocks on each
     -- entry until it times out. A model the server does not ship makes every train creation
     -- exceed the server's 10s window ("failed to create train in time").
-    -- DPS Enhanced: the game's own metro, and the AERION bullet train (prompt_train_bullet).
+    -- DPS Enhanced: the game's own metro, and the AERION bullet train while prompt_train_bullet runs.
     `metrotrain`,
-    `prompt_bt_head`,
-    `prompt_bt_bistro`,
-    `prompt_bt_pass`,
-    `prompt_bt_tail`,
 }
+if TrainVariations.bulletOn then
+    config.trainModels[#config.trainModels + 1] = `prompt_bt_head`
+    config.trainModels[#config.trainModels + 1] = `prompt_bt_bistro`
+    config.trainModels[#config.trainModels + 1] = `prompt_bt_pass`
+    config.trainModels[#config.trainModels + 1] = `prompt_bt_tail`
+end
 
 --- DEVELOPMENT OPTION 
 --- Should we enable the parser. This is used to generate track data for the server to consume. Needed if you have custom addon tracks

@@ -17,11 +17,16 @@
 TrainVariations = {
     metro  = GetConvarInt('dps_trains:metroVariation', 27),
     bullet = GetConvarInt('dps_trains:bulletVariation', 28),
+    -- The bullet trains run only while prompt_train_bullet is running. Without it the bullet
+    -- train set does not exist, and asking the game for a set it does not have crashes clients.
+    bulletOn = GetResourceState('prompt_train_bullet') == 'started',
 }
 
 -- What each set is made of. The client loads these models before it creates the train, and
 -- checks the engine it got against the first one.
 TrainModels = {
-    [TrainVariations.metro]  = { `metrotrain` },
-    [TrainVariations.bullet] = { `prompt_bt_head`, `prompt_bt_bistro`, `prompt_bt_pass`, `prompt_bt_tail` },
+    [TrainVariations.metro] = { `metrotrain` },
 }
+if TrainVariations.bulletOn then
+    TrainModels[TrainVariations.bullet] = { `prompt_bt_head`, `prompt_bt_bistro`, `prompt_bt_pass`, `prompt_bt_tail` }
+end
