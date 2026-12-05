@@ -22,7 +22,13 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 
 - **The bullet train** is `prompt_train_bullet` by Prompt Studio (a paid asset
   pack). It adds one train set to the game and nothing else. Start it before
-  this resource.
+  this resource. Without it running, the big loop has no trains and the city
+  line runs as normal: the bullet trains are only asked for while the pack is
+  started, because asking the game for a train set it does not have crashes
+  clients.
+- **5 December 2026, on the test server:** the first boot with
+  `prompt_train_bullet` froze the join (Invalid handle at INIT_SESSION). It is
+  off while that is found; the metros run on their own.
 - **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
   The metro is the game's own.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
