@@ -23,6 +23,10 @@ RegisterNetEvent('dps-trains:announce', function(index, phase)
     local phrase = PHRASES[phase]
     if not phrase then return end
 
+    -- DPS Enhanced: the voice is dps-voice, which is not on the Enhanced server yet. Without it
+    -- there is nothing to say the line with, so say nothing.
+    if GetResourceState('dps-voice') ~= 'started' then return end
+
     local key = index .. ':' .. phase
     said[src] = said[src] or {}
     local now = os.time()

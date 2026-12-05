@@ -37,55 +37,21 @@ config.trainBlipShortRange = false
 --- This may not function until SET_TRAIN_STOP_AT_STATIONS is merged onto production
 config.shouldStopAtStations = true
 
--- This can either be the track node or a rough coordinate to the node
---- 24 is the index in 1604. Future gamebuilds add variations before the metro train so we just increment it
-local metroVariation = 24
-
-if gameBuild >= 2372 then
-    metroVariation += 1
-end
-
-if gameBuild >= 2802 then
-    metroVariation += 1
-end
-
-if gameBuild >= 3095 then
-    metroVariation += 1
-end
-
-if gameBuild >= 3407 then
-    metroVariation += 1
-end
-
---- Which consist each line runs.
----
---- Vanilla consists come first and end at the metro; ours are appended after it.
---- So every number here is written as an offset from the metro rather than typed
---- in by hand: when a game build inserts another vanilla consist, metroVariation
---- moves and ours move with it, instead of all of them going stale at once.
---- (31 Oct: hardcoded numbers did exactly that after a build change.)
-local VANILLA_METRO = metroVariation       -- the yellow Los Santos metro
-local LRT_TRAM      = metroVariation + 5   -- lrt_config01, the Flexity tram
-local METRO_RAGS    = metroVariation + 4   -- metro_config01, now the Rags facametrotrain (DPS 2026-11-02)
+--- Which train set (the game calls it a variation) each line runs. The numbers live in
+--- shared/variations.lua, one place for the client and the server. See that file.
+local METRO  = TrainVariations.metro    -- the game's own yellow Los Santos metro
+local BULLET = TrainVariations.bullet   -- AERION bullet train, from prompt_train_bullet
 
 config.startLocations = {
-    -- Both stock spawns sat ~20m apart at Davis, which starts the line bunched.
-    -- These are evenly spaced by node index around track 3 (2244 nodes) via
-    -- /trainspace 3 3, so the subway runs a real headway from the first lap.
-    --
-    -- Four trains as of 2026-08-30: quarters are 561 nodes apart, so the whole
-    -- set moved rather than squeezing a fourth into an existing gap. Keeping the
-    -- spacing exact is what stops the line bunching after a lap or two.
-    -- speed is set per train here because config.general.defaultSpeed is 20.1
-    -- (45 mph) for the surface lines; the subway runs at the 30 m/s ceiling.
-    -- LIGHT RAIL (track 3) runs the yellow Los Santos metro, the one Damon saw on the main track (31 Oct).
-    {variation = METRO_RAGS, coords = vec3(193.196, -603.836, 16.756), direction = true, speed = 20.1},  -- LIGHT RAIL (track 3): the yellow metro, as Damon saw it running.
-    {variation = METRO_RAGS, coords = vec3(-174.688, -1217.670, 36.550), direction = true, speed = 20.1},  -- LIGHT RAIL (track 3): the yellow metro, as Damon saw it running.
-    {variation = METRO_RAGS, coords = vec3(-2.146, -1630.470, 28.304), direction = true, speed = 20.1},  -- LIGHT RAIL (track 3): the yellow metro, as Damon saw it running.
-    -- COUNTRY MAINLINE (track 0). Was the Roxwood regional, which is gone; it runs the Flexity tram now (Damon 31 Oct).
-    {index = 0, variation = LRT_TRAM, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 23.1},  -- COUNTRY MAINLINE (track 0): the Flexity tram, the repainted one.
-    {index = 0, variation = LRT_TRAM, coords = vec3(2811.730, 3256.310, 49.762), direction = true, speed = 23.1},  -- COUNTRY MAINLINE (track 0): the Flexity tram, the repainted one.
-    {index = 0, variation = LRT_TRAM, coords = vec3(627.972, -1309.900, 20.642), direction = true, speed = 23.1},  -- COUNTRY MAINLINE (track 0): the Flexity tram, the repainted one.
+    -- CITY LINE (track 3): three of the game's own metros, evenly spaced by node index around
+    -- the 2244-node line (/trainspace 3 3), so the line runs a real headway from the first lap.
+    {variation = METRO, coords = vec3(193.196, -603.836, 16.756), direction = true, speed = 20.1},
+    {variation = METRO, coords = vec3(-174.688, -1217.670, 36.550), direction = true, speed = 20.1},
+    {variation = METRO, coords = vec3(-2.146, -1630.470, 28.304), direction = true, speed = 20.1},
+    -- THE BIG LOOP (track 0): two AERION bullet trains, half the loop apart (Damon 2026-12-05).
+    -- 28 m/s is the top: above 30 the game's train sync breaks for other players.
+    {index = 0, variation = BULLET, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 28.0},
+    {index = 0, variation = BULLET, coords = vec3(627.972, -1309.900, 20.642), direction = true, speed = 28.0},
 }
 
 

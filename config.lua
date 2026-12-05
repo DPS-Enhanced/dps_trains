@@ -14,7 +14,10 @@ local ENV = {
     isServer = IsDuplicityVersion(),
 
     exports = exports,
-    lib = lib
+    lib = lib,
+
+    TrainVariations = TrainVariations,  -- DPS Enhanced: shared/variations.lua
+
 }
 
 --- Load the file in a restricted environment
