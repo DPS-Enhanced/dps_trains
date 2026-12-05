@@ -176,7 +176,8 @@ end
 
 
 -- Don't register this even if clients can't create the train
-if GetConvar("sv_entityLockdown", "inactive") == "inactive" then
+-- DPS Enhanced: the server reads the value back as 'Inactive', capital I, so compare in lower case.
+if GetConvar("sv_entityLockdown", "inactive"):lower() == "inactive" then
     RegisterNetEvent("Ehbw-Trains:registerTrain", function (data)
         local source = source
 
@@ -429,9 +430,10 @@ CreateThread(function ()
 
     assert(Train, "Bad CTrain.lua file")
 
-    if GetConvar("sv_entityLockdown", "inactive") ~= "inactive" then
+    if GetConvar("sv_entityLockdown", "inactive"):lower() ~= "inactive" then
         if not CreateTrain then
-            lib.print.error(("Due to a lack of train server-setters, Entity Lockdown has to be disabled before this script can be used."))
+            lib.print.error(("Due to a lack of train server-setters, Entity Lockdown has to be disabled before this script can be used. sv_entityLockdown reads '%s', it must be 'inactive'.")
+                :format(GetConvar("sv_entityLockdown", "inactive")))
             return
         else
             -- Force enable this
