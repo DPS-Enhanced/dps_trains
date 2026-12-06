@@ -26,7 +26,9 @@ client_scripts {
     'client/main.lua',
     'client/stationblips.lua',  -- DPS: small short-range STOP blips only; no moving vehicle blips
     'client/drive.lua',
-    'client/announce.lua'   -- DPS 2026-10-31: metro station announcements, spoken through dps-voice
+    'client/announce.lua',  -- DPS 2026-10-31: metro station announcements, spoken through dps-voice
+    'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
+    'client/ridertools.lua'     -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
 }
 
 files {

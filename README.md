@@ -42,19 +42,34 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 - **`/traindebug`** (admins, or the server console) prints every train, and now
   every player too: their bucket, the nearest train and its distance, and any
   train that has set them aside. It answers "why does no train appear".
-- **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
-  The metro is the game's own.
+- **Station platforms are clear** (`client/stationclear.lua`, the train part of
+  `dps-stationclear`). The game's farm fence stands across several platforms; it
+  is hidden at eight stations when a player comes near. `/clearfence` hides it
+  within 40 m of where you stand. Do not run `dps-stationclear` as well.
+- **Riding is built in** (`client/ridertools.lua`, was `dps-traintools`). At a
+  station next to a train, `[E] Board Train`. Riding: `[E] Disembark` when the
+  train stands, `[E] Disembark at next stop` while it moves, and you step off
+  when it halts. Metro cars carry a few local NPC riders, and now and then a
+  freight train has a stowaway. Metro seats come from `configs/metro.lua`
+  `seatOffsets`; freight spots are in the file. `/boardtrain`, `/disembark`,
+  `/seatmark` (prints the car model and your offset to the server console) and
+  `/traindoors` (door parts per car). Do not run `dps-traintools` as well.
+- **One resource for the railway.** The old DPS train helpers are being folded
+  in here, not run beside it (Damon, 6 December 2026).
+- **No `dps-trains-stock`.** The game's own train models only (Damon, 6
+  December 2026). The BigDaddy rolling stock is left out.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
-  numbers its train sets; the bullet train is appended after the game's own.
-  Prompt puts it at 28, which puts the game's metro at 27. Every train the
-  client creates writes a line to the server log through `dps_core`:
-  `[dps_trains] variation 28 gave engine ..., expected ...: right` (or `WRONG`).
-  If it says WRONG, set the right number in `server.cfg`, with `setr` so the
-  client sees it too:
+  numbers its train sets: 28 freight sets (0 to 27), then its metro at **28**.
+  Seen on DPS Enhanced on 6 December 2026: `variation 28 gave engine
+  868868440, expected 868868440: right`. The bullet train is appended after
+  the game's own, so it should be **29** (not yet seen in game). Every train the
+  client creates writes that line to the server log through `dps_core` (`right`
+  or `WRONG`). If it says WRONG, set the right number in `server.cfg`, with
+  `setr` so the client sees it too:
 
   ```cfg
-  setr dps_trains:metroVariation 27
-  setr dps_trains:bulletVariation 28
+  setr dps_trains:metroVariation 28
+  setr dps_trains:bulletVariation 29
   ```
 
   A number past the end of the game's list crashes clients, so only ever move

@@ -1042,7 +1042,10 @@ function Train:Update(time)
             return nil
         end
 
-        if self.private.createTimeStamp + 10000 < self.private.lastUpdate then
+        -- DPS Enhanced 2026-12-06: was a fixed 10 s. On Enhanced a client created the metro
+        -- (03:10:17) but its report (engine, driver and every car networked) came after the
+        -- 10 s, so the server dropped the lock and refused the train. config.general.createTrainTimeout.
+        if self.private.createTimeStamp + (config.general.createTrainTimeout or 30000) < self.private.lastUpdate then
             lib.print.warn(("The allocated user %s (%i) failed to create train %i in time, releasing lock for another candidate to attempt"):format(GetPlayerName(self.private.creationCandidate), self.private.creationCandidate, self.id))
             self.private.isCreating = false
             self:blockPlayerFromCandidate(self.private.creationCandidate)
