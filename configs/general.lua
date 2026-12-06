@@ -114,6 +114,11 @@ config.clRougeInterval = 60000
 -- How close should a player be before we recreate the train entity for them (Max is 424.f)
 config.recreateTrainDistance = 400.0
 
+-- DPS Enhanced: how long (ms) the chosen player's game has to create a train and report it
+-- (engine, driver and every car networked). Was a fixed 10 s; on Enhanced that ran out
+-- after the metro was already built (2026-12-06), so the server refused it.
+config.createTrainTimeout = 30000
+
 -- Use the high precision net blender. Can help in some situations, not too much harm in having this enabled
 config.useHighPrecisionBlending = true
 
