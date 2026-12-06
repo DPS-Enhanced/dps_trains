@@ -46,6 +46,14 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   `dps-stationclear`). The game's farm fence stands across several platforms; it
   is hidden at eight stations when a player comes near. `/clearfence` hides it
   within 40 m of where you stand. Do not run `dps-stationclear` as well.
+- **Riding is built in** (`client/ridertools.lua`, was `dps-traintools`). At a
+  station next to a train, `[E] Board Train`. Riding: `[E] Disembark` when the
+  train stands, `[E] Disembark at next stop` while it moves, and you step off
+  when it halts. Metro cars carry a few local NPC riders, and now and then a
+  freight train has a stowaway. Metro seats come from `configs/metro.lua`
+  `seatOffsets`; freight spots are in the file. `/boardtrain`, `/disembark`,
+  `/seatmark` (prints the car model and your offset to the server console) and
+  `/traindoors` (door parts per car). Do not run `dps-traintools` as well.
 - **One resource for the railway.** The old DPS train helpers are being folded
   in here, not run beside it (Damon, 6 December 2026).
 - **No `dps-trains-stock`.** The game's own train models only (Damon, 6
