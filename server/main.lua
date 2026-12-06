@@ -1168,11 +1168,20 @@ local function distAhead(trackIndex, fromNode, toNode)
     return (c.total - a) + b  -- wraps the loop
 end
 
-exports('getArrivalBoard', function()
+-- DPS 2026-12-06: only trains that stop are arrivals. The freight on the big loop runs straight
+-- through, so it is left off the board, and a track with no stopping train lists no stations.
+local function stopsHere(tr) return tr and tr.type == 'metro' end
+
+local function getArrivalBoard()
     local board = {}
     for trackIndex, names in pairs(STATION_NAMES) do
         local track = tracks[trackIndex]
-        if track and track.hasStationInformation and track:hasStationInformation() then
+        local served = false
+        for i = 1, #trackingTrains do
+            local tr = trackingTrains[i]
+            if tr and tr.trackIndex == trackIndex and stopsHere(tr) then served = true break end
+        end
+        if served and track and track.hasStationInformation and track:hasStationInformation() then
             local ok, stations = pcall(function() return track:getStationInformation() end)
             if ok and stations then
                 local skipB = (config.general.skipStations or {})[trackIndex] or {}
@@ -1187,7 +1196,7 @@ exports('getArrivalBoard', function()
                     }
                     for i = 1, #trackingTrains do
                         local tr = trackingTrains[i]
-                        if tr and tr.trackIndex == trackIndex and tr.currentNode then
+                        if tr and tr.trackIndex == trackIndex and tr.currentNode and stopsHere(tr) then
                             local dist = distAhead(trackIndex, tr.currentNode, st.node)
                             if dist then
                                 -- count intervening station dwells
@@ -1226,6 +1235,13 @@ exports('getArrivalBoard', function()
         end
     end
     return board
+end
+exports('getArrivalBoard', getArrivalBoard)
+
+-- The phone's Transit app (client/transitapp.lua) reads the board through this callback.
+lib.callback.register('dps_trains:arrivalBoard', function()
+    local ok, board = pcall(getArrivalBoard)
+    return ok and board or {}
 end)
 
 
