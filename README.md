@@ -59,16 +59,17 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 - **No `dps-trains-stock`.** The game's own train models only (Damon, 6
   December 2026). The BigDaddy rolling stock is left out.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
-  numbers its train sets; the bullet train is appended after the game's own.
-  Prompt puts it at 28, which puts the game's metro at 27. Every train the
-  client creates writes a line to the server log through `dps_core`:
-  `[dps_trains] variation 28 gave engine ..., expected ...: right` (or `WRONG`).
-  If it says WRONG, set the right number in `server.cfg`, with `setr` so the
-  client sees it too:
+  numbers its train sets: 28 freight sets (0 to 27), then its metro at **28**.
+  Seen on DPS Enhanced on 6 December 2026: `variation 28 gave engine
+  868868440, expected 868868440: right`. The bullet train is appended after
+  the game's own, so it should be **29** (not yet seen in game). Every train the
+  client creates writes that line to the server log through `dps_core` (`right`
+  or `WRONG`). If it says WRONG, set the right number in `server.cfg`, with
+  `setr` so the client sees it too:
 
   ```cfg
-  setr dps_trains:metroVariation 27
-  setr dps_trains:bulletVariation 28
+  setr dps_trains:metroVariation 28
+  setr dps_trains:bulletVariation 29
   ```
 
   A number past the end of the game's list crashes clients, so only ever move
