@@ -89,6 +89,26 @@ local function doBoard()
     seated = { carriage = carriage }
 end
 
+-- The closest station point (shared/stations.lua), or nil if none within 80 m.
+local function nearestStation(pos)
+    local best, bestDist = nil, 80.0
+    for i = 1, #Stations do
+        local d = #(pos - Stations[i].coords)
+        if d < bestDist then best, bestDist = Stations[i].coords, d end
+    end
+    return best
+end
+
+-- Where to step off a car: of its two sides, the one nearer the closest station, so you land
+-- on the platform (Damon 2026-12-06: it let him out on the wrong side). nil if no station near.
+local function platformSide(c)
+    local station = nearestStation(GetEntityCoords(c))
+    if not station then return nil end
+    local right = GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
+    local left = GetOffsetFromEntityInWorldCoords(c, -2.5, 0.0, 0.5)
+    return #(left - station) < #(right - station) and left or right
+end
+
 local function doDisembark()
     local ped = PlayerPedId()
     if seated then
@@ -97,11 +117,18 @@ local function doDisembark()
         local c = seated.carriage
         seated = nil
         if DoesEntityExist(c) then
-            local pos = GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
+            local pos = platformSide(c) or GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
             SetEntityCoords(ped, pos.x, pos.y, pos.z, false, false, false, false)
         end
     elseif IsPedInAnyVehicle(ped, false) then
-        TaskLeaveVehicle(ped, GetVehiclePedIsIn(ped, false), 0)
+        local veh = GetVehiclePedIsIn(ped, false)
+        -- In a real seat the game picks its own door; at a station put you on the platform instead.
+        local pos = isTrain(veh) and platformSide(veh)
+        if pos then
+            SetEntityCoords(ped, pos.x, pos.y, pos.z, false, false, false, false)
+        else
+            TaskLeaveVehicle(ped, veh, 0)
+        end
     end
 end
 
