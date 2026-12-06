@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transit</title>
+<!-- sd-phone's app kit: fetchNui, the theme signal. Must be first. -->
+<script src="https://cfx-nui-sd-phone/web/build/sdphone-sdk.js"></script>
+<!--
+  Transit, the phone app of dps_trains (DPS, 2026-12-06). Live arrivals, nearest station first.
+  The DPS look, version 2: blocks with soft outer corners, the orange edge, slanted capital labels,
+  Unbounded numbers. Night and day follow the phone's dark/light setting.
+  Every station and train name is written as text, never as HTML.
+-->
+<style>
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+@font-face { font-family: 'Barlow Condensed'; src: url('fonts/BarlowCondensed-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+@font-face { font-family: 'Unbounded'; src: url('fonts/Unbounded-Variable.woff2') format('woff2'); font-weight: 200 900; }
+:root {
+  --bg: #0e1a2b; --row: #1b2e45; --line: #2b4057; --text: #f2ead9; --quiet: rgba(242, 234, 217, 0.68);
+  --edge: #ff8a3d; --fill: linear-gradient(90deg, #ffc24a, #ff8a3d); --on-fill: #0e1a2b; --bad: #e5383b;
+  --label: 'Barlow Condensed', system-ui, sans-serif; --num: 'Unbounded', system-ui, sans-serif;
+}
+body[data-theme="light"] { --bg: #f2ead9; --row: #e3d8c1; --line: #c9bda3; --text: #0e1a2b; --quiet: #5b6b7c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 14px system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.lab { font-family: var(--label); font-style: italic; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.num { font-family: var(--num); font-weight: 800; font-variant-numeric: tabular-nums; }
+header { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 54px 18px 12px; display: flex; align-items: center; justify-content: space-between; }
+header h1 { margin: 0; font-size: 30px; }
+header .when { color: var(--quiet); font-size: 12px; }
+.mark { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: var(--fill); margin-right: 8px; vertical-align: 3px; }
+main { padding: 0 14px 28px; display: flex; flex-direction: column; gap: 8px; }
+.st { background: var(--row); border-radius: 14px; overflow: hidden; box-shadow: inset 0 -2px 0 0 var(--edge); }
+.st.idle { box-shadow: none; }
+.st .head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px 4px; gap: 10px; }
+.st .name { font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st .dist { color: var(--quiet); font-family: var(--num); font-weight: 600; font-size: 11px; white-space: nowrap; }
+.st .next { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 12px; gap: 10px; }
+.st .train { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st .train .t { font-size: 15px; }
+.st .train .s { color: var(--quiet); font-size: 12px; }
+.st .eta { text-align: right; }
+.st .eta .v { font-size: 22px; line-height: 1; }
+.st .eta .u { color: var(--quiet); font-size: 12px; margin-left: 2px; }
+.due { display: inline-block; padding: 4px 10px; border-radius: 9px; background: var(--fill); color: var(--on-fill); font-size: 15px; }
+.st .later { padding: 0 14px 10px; color: var(--quiet); font-size: 12px; }
+.st .go { width: 100%; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text); padding: 9px; cursor: pointer; font-size: 14px; }
+.st .go:active { background: var(--line); }
+.empty { color: var(--quiet); text-align: center; padding: 40px 20px; }
+.tag { color: var(--quiet); font-size: 13px; margin: 10px 4px 2px; }
+</style>
+</head>
+<body data-theme="dark">
+<header><h1 class="lab"><span class="mark"></span>Transit</h1><span class="when" id="when"></span></header>
+<main id="list"><div class="empty">Loading the board…</div></main>
+<script>
+'use strict';
+(() => {
+  const list = document.getElementById('list');
+  const whenEl = document.getElementById('when');
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = String(text); return e; }
+  function call(name, data) {
+    if (typeof fetchNui === 'function') return fetchNui(name, data || {});
+    return fetch(`https://dps_trains/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data || {}) }).then(r => r.json()).catch(() => null);
+  }
+  function dist(m) { if (m < 0) return ''; return m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1)} km`; }
+  function status(a) {
+    if (a.status === 'boarding') return 'Boarding now';
+    if (a.status === 'delayed') return 'Held, running late';
+    const n = a.stopsAway;
+    if (typeof n === 'number') return n === 0 ? 'Next stop' : n === 1 ? '1 stop away' : `${n} stops away`;
+    return a.status || 'On its way';
+  }
+  // The line names the server sends, as a passenger reads them.
+  const LINE = { 'Light Rail': 'Metro', 'Regional Train': 'Regional' };
+
+  function draw(board) {
+    list.replaceChildren();
+    if (!Array.isArray(board) || !board.length) { list.append(el('div', 'empty', 'No trains are running right now.')); return; }
+    // The same station has a platform each way; show the nearest platform of each name once.
+    const seen = new Set(), rows = [];
+    for (const st of board) { const k = String(st.station); if (seen.has(k)) continue; seen.add(k); rows.push(st); }
+    for (const st of rows) {
+      const a = (st.arrivals || [])[0];
+      const card = el('div', 'st' + (a ? '' : ' idle'));
+      const head = el('div', 'head');
+      head.append(el('span', 'name lab', st.station), el('span', 'dist', dist(st.dist)));
+      card.append(head);
+      const next = el('div', 'next');
+      if (a) {
+        const tr = el('div', 'train');
+        tr.append(el('span', 't lab', LINE[a.train] || a.train), el('span', 's', status(a)));
+        const eta = el('div', 'eta');
+        if (typeof a.eta === 'number' && a.eta < 45) eta.append(el('span', 'due lab', 'Due'));
+        else if (typeof a.eta === 'number') { eta.append(el('span', 'v num', Math.ceil(a.eta / 60)), el('span', 'u lab', 'min')); }
+        else eta.append(el('span', 'v num', '--'));
+        next.append(tr, eta);
+        card.append(next);
+        const b = st.arrivals[1];
+        if (b && typeof b.eta === 'number') card.append(el('div', 'later', `Then ${LINE[b.train] || b.train} in ${Math.max(1, Math.ceil(b.eta / 60))} min`));
+      } else {
+        next.append(el('span', 's', 'No service'));
+        card.append(next);
+      }
+      if (st.coords) {
+        const go = el('button', 'go lab', 'Route me here');
+        go.addEventListener('click', () => { call('route', { x: st.coords.x, y: st.coords.y }); go.textContent = 'Waypoint set'; });
+        card.append(go);
+      }
+      list.append(card);
+    }
+  }
+
+  let timer = null;
+  async function load() {
+    const board = await call('board', {});
+    if (board) { draw(board); whenEl.textContent = 'Updated ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+  }
+  function start() { if (timer) return; load(); timer = setInterval(load, 5000); }
+  function stop() { clearInterval(timer); timer = null; }
+
+  // Night and day follow the phone.
+  function theme(s) { const th = s && (s.theme || (s.display && s.display.theme)); document.body.dataset.theme = th === 'light' ? 'light' : 'dark'; }
+  function boot() {
+    try { if (typeof GetSettings === 'function') Promise.resolve(GetSettings()).then(theme).catch(() => {}); } catch {}
+    try { if (typeof OnSettingsChange === 'function') OnSettingsChange(theme); } catch {}
+    try { if (typeof OnAppOpen === 'function') OnAppOpen(start); if (typeof OnAppClose === 'function') OnAppClose(stop); } catch {}
+    start();
+  }
+  if (window.sdphone && window.sdphone.ready && typeof window.sdphone.ready.then === 'function') window.sdphone.ready.then(boot).catch(boot);
+  else boot();
+})();
+</script>
+</body>
+</html>

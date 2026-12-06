@@ -28,7 +28,8 @@ client_scripts {
     'client/drive.lua',
     'client/announce.lua',  -- DPS 2026-10-31: metro station announcements, spoken through dps-voice
     'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
-    'client/ridertools.lua'     -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
+    'client/ridertools.lua',    -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
+    'client/transitapp.lua'     -- DPS 2026-12-06: the Transit phone app on sd-phone (was dps-transitapp)
 }
 
 files {
@@ -36,7 +37,10 @@ files {
     'config.lua',
     'client/bridge/*.lua',
     'data/trains.lua',
-    "locales/*.json"
+    "locales/*.json",
+    'web/transit/index.html',
+    'web/transit/icon.svg',
+    'web/transit/fonts/*.woff2'
 }
 
 server_scripts

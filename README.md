@@ -54,6 +54,16 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   `seatOffsets`; freight spots are in the file. `/boardtrain`, `/disembark`,
   `/seatmark` (prints the car model and your offset to the server console) and
   `/traindoors` (door parts per car). Do not run `dps-traintools` as well.
+- **The Transit phone app is built in** (`client/transitapp.lua` and
+  `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
+  lb-phone, drawn in the DPS look and following the phone's light or dark
+  setting. It lists stations nearest first, the next train and the one after,
+  and a button to route to the station. Only trains that stop are listed: the
+  freight on the big loop passes through, so it is left off. It reads the board
+  every 5 seconds while it is open; it cannot change a train. Without
+  `sd-phone` started, nothing is added and nothing breaks. Do not run
+  `dps-transitapp` as well. `getArrivalBoard` is still exported for other
+  scripts. Not yet seen in game (6 December 2026).
 - **One resource for the railway.** The old DPS train helpers are being folded
   in here, not run beside it (Damon, 6 December 2026).
 - **No `dps-trains-stock`.** The game's own train models only (Damon, 6
