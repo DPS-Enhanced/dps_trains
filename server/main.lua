@@ -990,8 +990,9 @@ RegisterCommand('trainspace', function(source, args)
     end
 end, true)
 
+-- Restricted command: the server console, or a player with the command ace (admins).
+-- Prints to the server console either way.
 RegisterCommand('traindebug', function(source)
-    if source ~= 0 then return end
     local n = 0
     local nowMs = GetGameTimer()
     local byTrack = {}
@@ -1040,6 +1041,32 @@ RegisterCommand('traindebug', function(source)
         end
     end
     print(('[traindebug] %d trains tracked'):format(n))
+
+    -- DPS Enhanced 2026-12-06: who can create a train. A train is only offered to a registered
+    -- client in the train's routing bucket and within recreateTrainDistance of it, so this
+    -- answers "why does no train appear" without guessing.
+    local range = config.general.recreateTrainDistance or 424.0
+    for i = 1, #clients do
+        local p = clients[i]
+        local ped = GetPlayerPed(p)
+        local pc = ped ~= 0 and GetEntityCoords(ped) or nil
+        local nearestId, nearestDist, blockedBy = nil, math.huge, {}
+        for j = 1, #trackingTrains do
+            local tr = trackingTrains[j]
+            if tr and tr.currentCoords and pc then
+                local d = #(tr.currentCoords - pc)
+                if d < nearestDist then nearestId, nearestDist = tr.id, d end
+            end
+            if tr and tr.private and tr.private.blockedCandidates and tr.private.blockedCandidates[p] then
+                blockedBy[#blockedBy + 1] = tostring(tr.id)
+            end
+        end
+        print(('[traindebug] player %s (%s) bucket=%d nearest train=%s at %s m (range %d) blocked by=%s'):format(
+            GetPlayerName(p) or '?', tostring(p), GetPlayerRoutingBucket(p), tostring(nearestId),
+            nearestDist < math.huge and ('%.0f'):format(nearestDist) or '-', math.floor(range),
+            #blockedBy > 0 and table.concat(blockedBy, ',') or 'none'))
+    end
+    print(('[traindebug] %d players registered for train creation'):format(#clients))
 end, true)
 
 
