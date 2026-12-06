@@ -1,22 +1,25 @@
 -- Which train set (the game calls it a "variation") each line runs.
 --
 -- The game keeps a numbered list of train sets. Its own sets come first, and an add-on's
--- trains.xml (TRAINCONFIGS_FILE) appends after them. prompt_train_bullet appends one set,
--- the AERION bullet train, which Prompt says lands at 28 on Enhanced. The game's own metro
--- is the last of the game's sets, so it sits one before that: 27.
+-- trains.xml (TRAINCONFIGS_FILE) appends after them. The game has 28 freight sets (0-27)
+-- and then its metro, so the metro is 28 (since game build 3407, which added a set).
+-- Seen on Enhanced 2026-12-06: "variation 28 gave engine 868868440, expected 868868440:
+-- right". 27 is freight_config27; asked for as a metro it fails to create.
+-- prompt_train_bullet appends one set after the game's own, so the bullet train should be
+-- 29 (Prompt's notes say 28; that was one off for the metro too). Not yet seen in game.
 --
--- These two numbers are the guess. On every train it creates, the client logs which model
--- it actually got (dps_core log: "[dps_trains] variation N gave ..."). If a line runs the
--- wrong train, set the right number in server.cfg without touching this file:
+-- On every train it creates, the client logs which model it actually got (dps_core log:
+-- "[dps_trains] variation N gave ..."). If a line runs the wrong train, set the right
+-- number in server.cfg without touching this file:
 --
---     setr dps_trains:metroVariation 27
---     setr dps_trains:bulletVariation 28
+--     setr dps_trains:metroVariation 28
+--     setr dps_trains:bulletVariation 29
 --
 -- `setr`, not `set`: the client reads these too.
 
 TrainVariations = {
-    metro  = GetConvarInt('dps_trains:metroVariation', 27),
-    bullet = GetConvarInt('dps_trains:bulletVariation', 28),
+    metro  = GetConvarInt('dps_trains:metroVariation', 28),
+    bullet = GetConvarInt('dps_trains:bulletVariation', 29),
     -- The bullet trains run only while prompt_train_bullet is running. Without it the bullet
     -- train set does not exist, and asking the game for a set it does not have crashes clients.
     bulletOn = GetResourceState('prompt_train_bullet') == 'started',
