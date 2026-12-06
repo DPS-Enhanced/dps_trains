@@ -42,8 +42,14 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 - **`/traindebug`** (admins, or the server console) prints every train, and now
   every player too: their bucket, the nearest train and its distance, and any
   train that has set them aside. It answers "why does no train appear".
-- **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
-  The metro is the game's own.
+- **Station platforms are clear** (`client/stationclear.lua`, the train part of
+  `dps-stationclear`). The game's farm fence stands across several platforms; it
+  is hidden at eight stations when a player comes near. `/clearfence` hides it
+  within 40 m of where you stand. Do not run `dps-stationclear` as well.
+- **One resource for the railway.** The old DPS train helpers are being folded
+  in here, not run beside it (Damon, 6 December 2026).
+- **No `dps-trains-stock`.** The game's own train models only (Damon, 6
+  December 2026). The BigDaddy rolling stock is left out.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
   numbers its train sets; the bullet train is appended after the game's own.
   Prompt puts it at 28, which puts the game's metro at 27. Every train the
