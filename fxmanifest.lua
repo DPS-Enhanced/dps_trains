@@ -44,7 +44,8 @@ server_scripts
     'server/main.lua',
     'server/parser/tracks.lua',
     'server/parser/trains.lua',
-    'server/announce.lua'   -- DPS 2026-10-31: turns a station number into one spoken line
+    'server/announce.lua',  -- DPS 2026-10-31: turns a station number into one spoken line
+    'server/bucketfix.lua'  -- DPS 2026-12-06: players stranded in bucket 1 back to 0 (was dps-bucketfix)
 }
 
 escrow_ignore

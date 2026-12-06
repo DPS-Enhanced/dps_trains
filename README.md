@@ -31,7 +31,17 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   off while that is found. Meanwhile the city line runs the metros and the big
   loop runs two of the game's own mixed freight trains (`configs/freight.lua`,
   set 2), which pass stations without stopping. Freight is on only while the
-  bullet pack is off.
+  bullet pack is off. (6 December: that join freeze turned out to be in the
+  add-on car packs, not the trains.)
+- **The bucket fix is built in** (`server/bucketfix.lua`, was `dps-bucketfix`).
+  A train is only offered to players in routing bucket 0. Anyone left in bucket
+  1 by a spawn or character script is moved back to 0 a few seconds after their
+  character loads, and by a sweep every 15 seconds. Other buckets are left
+  alone. Turn it off with `set dps_trains:bucketFix 0`. Do not run
+  `dps-bucketfix` as well.
+- **`/traindebug`** (admins, or the server console) prints every train, and now
+  every player too: their bucket, the nearest train and its distance, and any
+  train that has set them aside. It answers "why does no train appear".
 - **No `dps-trains-stock`.** The BigDaddy rolling stock is not used on Enhanced.
   The metro is the game's own.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
