@@ -1,0 +1,353 @@
+-- Rider tools, folded in from dps-traintools 1.1.0 (DPS, 2026-12-06).
+--
+-- At a station, next to a train:   [E] Board Train
+-- Riding, train stopped:           [E] Disembark
+-- Riding, train moving:            [E] Disembark at next stop (you step off when it halts)
+-- Plus local NPC riders in the metro and the odd stowaway on freight, and /traindoors.
+--
+-- Changes from dps-traintools: the game's own train models (metrotrain, the freight set)
+-- instead of the BigDaddy stock; stations come from shared/stations.lua; metro seats come
+-- from configs/metro.lua seatOffsets; /seatmark uses the train script's own server event;
+-- /blippreview left out (not a train tool).
+
+local config = require "config"
+
+local seated = nil   -- { carriage = ent } while attach-seated
+local promptShown = nil
+local stopRequested = false
+
+local SIT_DICT, SIT_ANIM = 'anim@amb@business@bgen@bgen_no_work@', 'sit_phone_phoneputdown_idle_nowork'
+
+local PROMPT_STYLE = { backgroundColor = '#1b2340', color = '#f4f1ea', borderLeft = '3px solid #ff7a45' }
+
+local function isTrain(veh)
+    return GetVehicleClass(veh) == 21
+end
+
+local function nearestCarriage(maxDist)
+    local pos = GetEntityCoords(PlayerPedId())
+    local best, bestDist = nil, maxDist
+    for _, veh in ipairs(GetGamePool('CVehicle')) do
+        if isTrain(veh) then
+            local d = #(GetEntityCoords(veh) - pos)
+            if d < bestDist then best, bestDist = veh, d end
+        end
+    end
+    return best
+end
+
+local function randomSide() return math.random(0, 1) == 0 and 1 or -1 end
+
+-- Where to put a rider on each of the game's own cars. Tune any of these by standing on
+-- the spot and running /seatmark, which prints the model and the offset.
+local FREIGHT_SEATS = {
+    freightcar   = { z = 2.95, spread = 3.5, lateral = 0.9 },  -- boxcar roof
+    freightcont1 = { z = 2.85, spread = 3.5, lateral = 0.9 },  -- on the container
+    freightcont2 = { z = 2.85, spread = 3.5, lateral = 0.9 },  -- on the container
+    freightgrain = { z = 1.75, spread = 2.5, lateral = 0.6 },  -- hopper well
+    tankercar    = { z = 2.55, spread = 3.5, lateral = 0.5 },  -- on the tank
+}
+
+local function seatOffsetFor(carriage)
+    local model = GetEntityArchetypeName(carriage) or ''
+    if model == 'metrotrain' then
+        local seats = config.metro and config.metro.seatOffsets
+        if seats and #seats > 0 then
+            local s = seats[math.random(#seats)]
+            return { x = s.x, y = s.y, z = s.z, h = s.w }
+        end
+        return { x = 0.9 * randomSide(), y = math.random(-60, 60) / 10.0, z = 1.0, h = 90.0 }
+    elseif model == 'freight' then
+        -- engine cab: high floor, near the rear of the cab
+        return { x = 0.55 * randomSide(), y = 5.5, z = 1.35, h = 90.0 }
+    end
+    local fs = FREIGHT_SEATS[model]
+    if fs then
+        return { x = fs.lateral * randomSide(), y = math.random(-fs.spread * 10, fs.spread * 10) / 10.0, z = fs.z, h = 90.0 }
+    end
+    return { x = 0.9 * randomSide(), y = math.random(-60, 60) / 10.0, z = 0.6, h = 90.0 }
+end
+
+local function doBoard()
+    local ped = PlayerPedId()
+    if seated then return end
+    local carriage = nearestCarriage(8.0)
+    if not carriage then return end
+    -- Being AT A STATION is the condition, not the train standing still, so you can still
+    -- catch one that is just pulling out.
+    local seats = GetVehicleModelNumberOfSeats(GetEntityModel(carriage))
+    for seat = 0, seats - 2 do
+        if IsVehicleSeatFree(carriage, seat) then
+            TaskWarpPedIntoVehicle(ped, carriage, seat)
+            return
+        end
+    end
+    local off = seatOffsetFor(carriage)
+    AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
+    lib.requestAnimDict(SIT_DICT, 3000)
+    TaskPlayAnim(ped, SIT_DICT, SIT_ANIM, 8.0, 8.0, -1, 1, 1.0, false, false, false)
+    seated = { carriage = carriage }
+end
+
+local function doDisembark()
+    local ped = PlayerPedId()
+    if seated then
+        DetachEntity(ped, true, true)
+        ClearPedTasks(ped)
+        local c = seated.carriage
+        seated = nil
+        if DoesEntityExist(c) then
+            local pos = GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
+            SetEntityCoords(ped, pos.x, pos.y, pos.z, false, false, false, false)
+        end
+    elseif IsPedInAnyVehicle(ped, false) then
+        TaskLeaveVehicle(ped, GetVehiclePedIsIn(ped, false), 0)
+    end
+end
+
+-- Boarding is only offered at a platform: within 60 m of a station in shared/stations.lua.
+local function atStation(pos)
+    for i = 1, #Stations do
+        if #(pos - Stations[i].coords) < 60.0 then return true end
+    end
+    return false
+end
+
+local function ridingCarriage()
+    if seated then return seated.carriage end
+    local ped = PlayerPedId()
+    if IsPedInAnyVehicle(ped, false) then
+        local veh = GetVehiclePedIsIn(ped, false)
+        if isTrain(veh) then return veh end
+    end
+    return nil
+end
+
+local PROMPTS = {
+    board    = { '[E] Board Train', 'train' },
+    off_now  = { '[E] Disembark', 'person-walking-arrow-right' },
+    off_next = { '[E] Disembark at next stop', 'person-walking-arrow-right' },
+    queued   = { 'Disembarking at next stop...', 'clock' },
+}
+
+CreateThread(function()
+    while true do
+        local want = nil
+        local carriage = ridingCarriage()
+        if carriage then
+            if GetEntitySpeed(carriage) < 1.5 then
+                if stopRequested then
+                    stopRequested = false
+                    doDisembark()
+                else
+                    want = 'off_now'
+                end
+            elseif stopRequested then
+                want = 'queued'
+            else
+                want = 'off_next'
+            end
+        else
+            stopRequested = false
+            local ped = PlayerPedId()
+            if not IsPedInAnyVehicle(ped, false) and nearestCarriage(5.5) and atStation(GetEntityCoords(ped)) then
+                want = 'board'
+            end
+        end
+
+        if want ~= promptShown then
+            local p = want and PROMPTS[want]
+            if p then
+                lib.showTextUI(p[1], { style = PROMPT_STYLE, iconColor = '#ff7a45', position = 'right-center', icon = p[2] })
+            else
+                lib.hideTextUI()
+            end
+            promptShown = want
+        end
+
+        if want then
+            Wait(0)
+            -- The game's own enter/exit share the E key; on a metro door it climbs onto the
+            -- roof instead of boarding (Damon, 2026-09-22). Held off while the prompt is up.
+            DisableControlAction(0, 23, true)
+            DisableControlAction(0, 75, true)
+            if IsControlJustPressed(0, 38) then  -- E
+                if want == 'board' then
+                    doBoard()
+                elseif want == 'off_now' then
+                    doDisembark()
+                elseif want == 'off_next' then
+                    stopRequested = true
+                elseif want == 'queued' then
+                    stopRequested = false  -- changed your mind
+                end
+            end
+        else
+            Wait(600)
+        end
+    end
+end)
+
+-- DPS transit commands follow /board<vehicle> (planes: /boardplane in dps-airlines).
+RegisterCommand('boardtrain', doBoard, false)
+RegisterCommand('disembark', doDisembark, false)
+
+RegisterCommand('seatmark', function()
+    local ped = PlayerPedId()
+    local pos = GetEntityCoords(ped)
+    local carriage = nearestCarriage(30.0)
+    if not carriage then print('[seatmark] no carriage in 30m') return end
+    local off = GetOffsetFromEntityGivenWorldCoords(carriage, pos.x, pos.y, pos.z)
+    local relHeading = (GetEntityHeading(ped) - GetEntityHeading(carriage)) % 360.0
+    local model = GetEntityArchetypeName(carriage) or 'unknown'
+    TriggerServerEvent('dps-trains:seatmark',
+        ('model=%s vec4(%.4f, %.4f, %.4f, %.4f)'):format(model, off.x, off.y, off.z, relHeading))
+    print(('[seatmark] logged %s %.2f %.2f %.2f'):format(model, off.x, off.y, off.z))
+end, false)
+
+-- ============================================
+-- NPC RIDERS: local (not networked) civilians in metro cars, the odd stowaway on freight.
+-- Pure atmosphere at no network cost; each client dresses the trains it can see.
+-- ============================================
+local RIDERS = {
+    minPerCar = 2,
+    maxPerCar = 4,
+    stowawayChance = 10,      -- % chance a freight train carries one
+    models = {
+        'a_m_m_business_01', 'a_f_y_business_02', 'a_m_y_vinewood_01',
+        'a_f_y_tourist_01', 'a_m_m_skater_01', 'a_f_m_bodybuild_01',
+        'a_m_y_stbla_02', 'a_f_y_hipster_02', 'a_m_m_farmer_01',
+        'a_m_y_genstreet_01',
+    },
+}
+local dressedTrains = {}   -- [engine] = { peds = {...}, members = {...} }
+local carriageOwner = {}   -- [carriage] = engine, so a train is dressed once
+
+local function spawnRider(carriage, off)
+    local hash = lib.requestModel(RIDERS.models[math.random(#RIDERS.models)], 3000)
+    if not hash then return nil end
+    local pos = GetEntityCoords(carriage)
+    local ped = CreatePed(4, hash, pos.x, pos.y, pos.z + 1.0, 0.0, false, false)  -- local ped
+    SetModelAsNoLongerNeeded(hash)
+    if not DoesEntityExist(ped) then return nil end
+    SetEntityInvincible(ped, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+    AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
+    lib.requestAnimDict(SIT_DICT, 3000)
+    TaskPlayAnim(ped, SIT_DICT, SIT_ANIM, 8.0, 8.0, -1, 1, 1.0, false, false, false)
+    return ped
+end
+
+local function dressTrain(engine)
+    local entry = { peds = {}, members = { engine } }
+    dressedTrains[engine] = entry
+    carriageOwner[engine] = engine
+    local cars = { engine }
+    for i = 1, 12 do
+        local c = GetTrainCarriage(engine, i)
+        if not c or c == 0 or not DoesEntityExist(c) then break end
+        cars[#cars + 1] = c
+        entry.members[#entry.members + 1] = c
+        carriageOwner[c] = engine
+    end
+    local headModel = GetEntityArchetypeName(engine) or ''
+    if headModel == 'metrotrain' then
+        for _, c in ipairs(cars) do
+            for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
+                local ped = spawnRider(c, seatOffsetFor(c))
+                if ped then entry.peds[#entry.peds + 1] = ped end
+                Wait(50)
+            end
+        end
+    elseif headModel == 'freight' and #cars > 1 and math.random(100) <= RIDERS.stowawayChance then
+        local c = cars[#cars]
+        local ped = spawnRider(c, seatOffsetFor(c))
+        if ped then entry.peds[#entry.peds + 1] = ped end
+    end
+end
+
+CreateThread(function()
+    while true do
+        Wait(5000)
+        -- Every car is vehicle class 21, so the pool holds the whole train. Dress once per
+        -- train: only an entity with a second car counts as the head, and anything already
+        -- claimed by a dressed train is skipped.
+        for _, veh in ipairs(GetGamePool('CVehicle')) do
+            if isTrain(veh) and not dressedTrains[veh] and not carriageOwner[veh] then
+                local second = GetTrainCarriage(veh, 1)
+                if second and second ~= 0 and DoesEntityExist(second) then
+                    dressTrain(veh)
+                end
+            end
+        end
+        -- riders whose train left our world
+        for engine, entry in pairs(dressedTrains) do
+            if not DoesEntityExist(engine) then
+                for _, ped in ipairs(entry.peds) do
+                    if DoesEntityExist(ped) then DeleteEntity(ped) end
+                end
+                for _, c in ipairs(entry.members) do carriageOwner[c] = nil end
+                dressedTrains[engine] = nil
+            end
+        end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for engine, entry in pairs(dressedTrains) do
+        for _, ped in ipairs(entry.peds) do
+            if DoesEntityExist(ped) then DeleteEntity(ped) end
+        end
+        dressedTrains[engine] = nil
+    end
+    if seated then
+        DetachEntity(PlayerPedId(), true, true)
+        ClearPedTasks(PlayerPedId())
+        seated = nil
+    end
+    if promptShown then lib.hideTextUI() end
+end)
+
+-- /traindoors [0|1|2|off]: what the game sees of each car's doors, and drives them directly.
+-- Separates a model problem (no door parts) from a script problem.
+RegisterCommand('traindoors', function(_, args)
+    local near = nearestCarriage(60.0)
+    if not near then
+        print('[traindoors] no train car within 60m - stand next to one')
+        return
+    end
+    local head = near
+    for _, veh in ipairs(GetGamePool('CVehicle')) do
+        if isTrain(veh) then
+            for i = 0, 30 do
+                if GetTrainCarriage(veh, i) == near then head = veh break end
+            end
+        end
+    end
+    local action = args[1]
+    local side = tonumber(action)
+    local closing = (action == 'off')
+    local idx, total = 0, 0
+    local carriage = head
+    while carriage and carriage ~= 0 and DoesEntityExist(carriage) and idx < 32 do
+        local model = GetEntityArchetypeName(carriage) or '?'
+        local count = GetTrainDoorCount(carriage) or 0
+        total = total + count
+        print(('[traindoors]   [%d] %-18s doors=%d'):format(idx, model, count))
+        if count > 0 and (side or closing) then
+            for i = 0, count - 1 do
+                local onThisSide = (side == 2) or (side == 1 and i % 2 == 0) or (side == 0 and i % 2 == 1)
+                if closing then
+                    SetTrainDoorOpenRatio(carriage, i, 0.0)
+                elseif onThisSide then
+                    SetTrainDoorOpenRatio(carriage, i, 1.0)
+                end
+            end
+        end
+        idx = idx + 1
+        carriage = GetTrainCarriage(head, idx)
+        if carriage == head then break end
+    end
+    print(('[traindoors] %d cars, %d door parts in all'):format(idx, total))
+end, false)
