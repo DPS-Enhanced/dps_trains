@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced. Engine by Ehbw (ethan@ehbw.uk).'
-version '2.0.0'
+version '2.0.1'
 
 description 'DPS Enhanced railway: the game metro on the city line, the AERION bullet train (prompt_train_bullet) on the big loop'
 

@@ -47,6 +47,8 @@ local GetPedConfigFlag = GetPedConfigFlag
 local SetEntityLodDist = SetEntityLodDist
 local pairs = pairs
 
+local obstructionWarned = false
+
 --- CREATE_MISSION_TRAIN
 local _in = Citizen.InvokeNative
 local _ri = Citizen.ResultAsInteger()
@@ -474,10 +476,16 @@ AddStateBagChangeHandler("e_trn", nil, function (bagName, _, value)
 
     trains[value].entity = train
 
-    if GetGameBuildNumber() >= 3717 then
-      Citizen.InvokeNative(0x559B6073DB7FFFF9, train, not config[trains[value].type].ignoreObstructions) 
-    else
-        SetVehicleFlag(train, 43, not config[trains[value].type].ignoreObstructions)
+    -- Whether the train stops for things on the track. Newer game builds have their own native
+    -- for it, older ones use vehicle flag 43. The build number does not say which one a game
+    -- has: GTAV Enhanced reports a high build and lacks the native ("invalid native"). So the
+    -- native is tried, and the flag is the way back.
+    local stopsForObstructions = not config[trains[value].type].ignoreObstructions
+    local set = GetGameBuildNumber() >= 3717 and pcall(Citizen.InvokeNative, 0x559B6073DB7FFFF9, train, stopsForObstructions)
+    if not set then set = pcall(SetVehicleFlag, train, 43, stopsForObstructions) end
+    if not set and not obstructionWarned then
+        obstructionWarned = true
+        lib.print.warn("This game has no way to set whether a train stops for obstructions. Trains keep the game's own behaviour.")
     end
 
     if config.general.enabledBridges then

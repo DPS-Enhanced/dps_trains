@@ -12,7 +12,7 @@ tracking that everything here is built on. This is the Enhanced build of
 [dps-trains](https://github.com/DaemonAlex/dps-trains); the sections below that
 talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 
-## On DPS Enhanced (2.0.0)
+## On DPS Enhanced (2.0.1)
 
 | | |
 |---|---|
@@ -448,6 +448,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **15 December 2026. 2.0.1.** Fixed "invalid native" at `client/main.lua:478` on GTAV Enhanced, shown each time a train was created. The setting for whether a train stops for things on the track was chosen by game build number, and Enhanced reports a high build without having that native. The native is now tried, vehicle flag 43 is the way back, and if a game has neither the train keeps the game's own behaviour and says so once in the client log.
 - **5 December 2026. DPS Enhanced, 2.0.0.** Runs on GTAV Enhanced. The big loop runs two AERION bullet trains (prompt_train_bullet); the city line runs three of the game's own metros. dps-trains-stock is not used. Train set numbers moved to `shared/variations.lua`, settable from server.cfg, and every new train logs whether its number gave the right train. Station announcements are skipped when dps-voice is not running.
 
 - **12 November 2026. Station names put right.** Every metro stop now carries the game's own station name, the same name the HUD shows. Five stops were named for the wrong place (for example, Puerto Del Sol was announced as Little Seoul), 11 of the 21 stops had no name, and Davis was missing. Both platforms of a station now share its name. On the country line, Paleto Bay was keyed to the wrong stop node and so had no name. The list was checked stop by stop against the nearest game station.
