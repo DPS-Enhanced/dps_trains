@@ -131,7 +131,7 @@ config.trackIndex = 3
 -- TRAINCONFIGS_FILE *appends* custom consists after the vanilla table - it
 -- does not replace it. Vanilla metro on this build is the computed index above;
 -- the custom consists start at 29 (vanilla 0-28 on b3258).
-config.variation = metroVariation
+config.variation = METRO
 
 --- Should the metrotrain ignore any obstructions on the track and continue through it
 --- Obstructions such as vehicles (that aren't trains, bikes or submarines), players, objects etc

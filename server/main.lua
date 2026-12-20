@@ -458,7 +458,7 @@ CreateThread(function ()
     Wait(1000) -- Mandatory wait just to ensure if theres a connected client nearby the metro coordinates it can register the client script in time to handle the event
     if config.metro.enabled then
         if config.metro.count < #config.metro.startLocations then
-            lib.print.warn(("Misconfiguration found with metro trains, there are more metros to be created then what is allowed (%i to be created, %i max)"):format(#config.metro.startLocation, config.metro.count))
+            lib.print.warn(("Misconfiguration found with metro trains, there are more metros to be created then what is allowed (%i to be created, %i max)"):format(#config.metro.startLocations, config.metro.count))
             return
         end
 
@@ -1123,15 +1123,14 @@ local TRAIN_LABELS = {
     metro = { label = 'Metro', color = '#4aa3ff' },
 }
 local function trainLabel(train)
-    -- Named the way a passenger reads a departure board. Brown Streak Railroad
-    -- is the GTA rail company the streak model family is named for; Axsellya
-    -- Express is the DPS name for the coaster set.
+    -- Named the way a passenger reads a departure board. The set numbers come
+    -- from shared/variations.lua: the game's metro and the AERION bullet train.
     -- DPS 2026-09-29: name the SERVICE. Every train is spawned as type 'metro',
     -- so the track tells them apart: track 0 is the regional line.
     if train.trackIndex == 0 then return 'Regional Train', '#3ad06a' end
     if train.type == 'metro' then return 'Light Rail', '#4aa3ff' end
-    if train.variation == 28 then return 'Axsellya Express', '#3ad06a' end
-    if train.variation == 29 then return 'Brown Streak', '#e8d24a' end
+    if train.variation == TrainVariations.metro then return 'Metro', '#3ad06a' end
+    if train.variation == TrainVariations.bullet then return 'AERION Bullet Train', '#e8d24a' end
     return 'Freight', '#f08a3c'
 end
 

@@ -14,12 +14,14 @@ local COOLDOWN  = 25000   -- ms before the same station may be announced again
 
 local CLASS_TRAIN = 21    -- GTA's own vehicle class for trains
 
--- Addon trams do not always declare themselves as class 21, so the models we ship
--- are named as well. Either test passing is enough.
+-- Add-on trains do not always declare themselves as class 21, so the models of the
+-- train sets this build runs (TrainModels in shared/variations.lua) count as well.
+-- Either test passing is enough.
 local RIDING = {}
-for _, m in ipairs({ 'elrtcab', 'elrtpassenger', 'elrtmiddle', 'elrtcabrear',
-                     'metrotrain', 'streakcoaster', 'streakc', 'streakcab', 'streak' }) do
-    RIDING[GetHashKey(m)] = true
+for _, models in pairs(TrainModels) do
+    for _, m in ipairs(models) do
+        RIDING[m] = true
+    end
 end
 
 local said = {}           -- "index:phase" -> GetGameTimer() when it was asked for
