@@ -11,7 +11,7 @@ Credit to the upstream author for the track-node architecture and train
 tracking that everything here is built on. This is the Enhanced build of
 [dps-trains](https://github.com/DaemonAlex/dps-trains).
 
-## On DPS Enhanced (2.0.2)
+## On DPS Enhanced (2.0.3)
 
 | | |
 |---|---|
@@ -430,6 +430,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **20 December 2026. 2.0.3.** Small fixes. The map no longer shows station blips for Quarry, Wind Farm, Power Plant and Port Depot, which were dropped from the line. Seven metro blips had the wrong name; each now carries the name `shared/stations.lua` gives that platform. `config.variation` in `configs/metro.lua` was empty because of a wrong name; it is now the metro set number. The warning for too many metro start locations had a typo that would have raised an error; fixed. The two spare train labels in `server/main.lua` now say Metro and AERION Bullet Train and take their set numbers from `shared/variations.lua`. The model list for station announcements (`client/announce.lua`) is now read from `TrainModels`, so it holds the trains this build runs.
 - **20 December 2026. 2.0.2.** Two fixes that were running on the test server and are now in the repo. The server no longer goes on with a train a player reports when the server cannot see that train; it writes a warning and stops there. The game build is read from `sv_enforceGameBuild` as text and turned into a number, with 3258 when the setting is empty.
 - **15 December 2026. 2.0.1.** Fixed "invalid native" at `client/main.lua:478` on GTAV Enhanced, shown each time a train was created. The setting for whether a train stops for things on the track was chosen by game build number, and Enhanced reports a high build without having that native. The native is now tried, vehicle flag 43 is the way back, and if a game has neither the train keeps the game's own behaviour and says so once in the client log.
 - **5 December 2026. DPS Enhanced, 2.0.0.** Runs on GTAV Enhanced. The big loop runs two AERION bullet trains (prompt_train_bullet); the city line runs three of the game's own metros. dps-trains-stock is not used. Train set numbers moved to `shared/variations.lua`, settable from server.cfg, and every new train logs whether its number gave the right train. Station announcements are skipped when dps-voice is not running.
