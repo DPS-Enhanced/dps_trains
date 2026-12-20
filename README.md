@@ -448,6 +448,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **20 December 2026. 2.0.2.** Two fixes that were running on the test server and are now in the repo. The server no longer goes on with a train a player reports when the server cannot see that train; it writes a warning and stops there. The game build is read from `sv_enforceGameBuild` as text and turned into a number, with 3258 when the setting is empty.
 - **15 December 2026. 2.0.1.** Fixed "invalid native" at `client/main.lua:478` on GTAV Enhanced, shown each time a train was created. The setting for whether a train stops for things on the track was chosen by game build number, and Enhanced reports a high build without having that native. The native is now tried, vehicle flag 43 is the way back, and if a game has neither the train keeps the game's own behaviour and says so once in the client log.
 - **5 December 2026. DPS Enhanced, 2.0.0.** Runs on GTAV Enhanced. The big loop runs two AERION bullet trains (prompt_train_bullet); the city line runs three of the game's own metros. dps-trains-stock is not used. Train set numbers moved to `shared/variations.lua`, settable from server.cfg, and every new train logs whether its number gave the right train. Station announcements are skipped when dps-voice is not running.
 

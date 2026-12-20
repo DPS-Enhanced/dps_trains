@@ -494,6 +494,11 @@ function Train:RegisterEntity(source, trainNetId, carriagesNetIds, npc, reported
 
     local train = GetEntityFromNetworkId(trainNetId)
 
+    if train == 0 or not DoesEntityExist(train) then
+        lib.print.warn(("Client %i registered train for id %i, however the server cannot see that entity"):format(source, self.id))
+        return
+    end
+
     if not config.general.useServerSetter then
         if tonumber(selectedCandidate) ~= source then
             lib.print.warn(("Client %i attempted to register train for id %i, however this client wasn't the elected candidate"):format(source, self.id))

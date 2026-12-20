@@ -10,7 +10,7 @@ local ENV = {
     vector3 = vector3,
     table = table,
 
-    gameBuild = IsDuplicityVersion() and GetConvarInt("sv_enforceGameBuild", 3258) or GetGameBuildNumber(),
+    gameBuild = IsDuplicityVersion() and (tonumber(GetConvar("sv_enforceGameBuild", "")) or 3258) or GetGameBuildNumber(),
     isServer = IsDuplicityVersion(),
 
     exports = exports,
