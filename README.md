@@ -12,7 +12,7 @@ tracking that everything here is built on. This is the Enhanced build of
 [dps-trains](https://github.com/DaemonAlex/dps-trains); the sections below that
 talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
 
-## On DPS Enhanced (2.0.1)
+## On DPS Enhanced (2.0.2)
 
 | | |
 |---|---|
@@ -53,7 +53,8 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   freight train has a stowaway. Metro seats come from `configs/metro.lua`
   `seatOffsets`; freight spots are in the file. `/boardtrain`, `/disembark`,
   `/seatmark` (prints the car model and your offset to the server console) and
-  `/traindoors` (door parts per car). Do not run `dps-traintools` as well.
+  `/traindoors` (door parts per car; add `0`, `1` or `2` to open the doors,
+  `off` to close them). Do not run `dps-traintools` as well.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -74,7 +75,8 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   868868440, expected 868868440: right`. The bullet train is appended after
   the game's own, so it should be **29** (not yet seen in game). Every train the
   client creates writes that line to the server log through `dps_core` (`right`
-  or `WRONG`). If it says WRONG, set the right number in `server.cfg`, with
+  or `WRONG`). Without `dps_core` started, the line is printed in that client's
+  own console. If it says WRONG, set the right number in `server.cfg`, with
   `setr` so the client sees it too:
 
   ```cfg
@@ -86,7 +88,7 @@ talk about `dps-trains-stock`, the tram and lb-phone describe that older build.
   these to a number the log has shown.
 - **Doors and seats on the bullet train** come from Prompt's own train script,
   which we do not run. Here the bullet train drives and stops at stations;
-  boarding is `dps-traintools`.
+  boarding is the built-in rider tools (`client/ridertools.lua`).
 - **Station announcements** need `dps-voice`, which is not on the Enhanced
   server yet. Without it, nothing is said and nothing is logged.
 - `game 'gta5enhanced'`. The resource is named `dps_trains`; the old name
@@ -161,8 +163,8 @@ cannot break the trains.
 
 **With dps-voice.** A rider hears "Next station, Davis" and "Now arriving at
 Davis". Only the rider hears it. dps-trains sends the line to `dps-voice`
-through its `Say` export. Without dps-voice there is no announcement, and the
-server console logs an export error each time one is asked for.
+through its `Say` export. Without dps-voice there is no announcement, and
+nothing is logged.
 
 **With ox_target.** The third eye shows "drive train" at the cab and "sit" in a
 metro carriage. The bridge in `client/bridge/ox_target.lua` loads only when
@@ -238,7 +240,7 @@ are therefore created by nearby clients; see [How a train actually works](#how-a
 | File | What it controls |
 |---|---|
 | `configs/metro.lua` | every running train: where it starts, which consist, which track. An entry with `index = 0` runs on the country mainline. The rest run on the light rail (track 3). |
-| `configs/freight.lua` | freight trains. Off (`config.enabled = false`). |
+| `configs/freight.lua` | freight trains. On only while `prompt_train_bullet` is not started (`config.enabled = not TrainVariations.bulletOn`). |
 | `configs/general.lua` | line speed, dwell time, skipped stations, model preload list |
 | `server/main.lua` | station names, keyed by node |
 
@@ -259,7 +261,7 @@ entries.
 | **Freight** | off |
 | **Speed ceiling** | 30 m/s (~67 mph) |
 | **Station dwell** | 30 s |
-| **Calling points** | 10 on the mainline |
+| **Calling points** | 6 on the mainline (5 stations) |
 
 All six trains are set in `configs/metro.lua`. The **Axsellya Express** (blue)
 and **Brown Streak** (brown) sets are still in `dps-trains-stock`, but no train
@@ -272,15 +274,15 @@ player who does not know why.
 Node numbers are from `data/tracks-0.lua`.
 
 ```
- 462  Lumber Mill                 2667  Port Depot
- 659  Paleto Bay                  2792  Market Square (northbound only)
-1464  Quarry                      2925  Downtown LS (Northbound)
-1701  Power Plant                 3891  Quarry (return pass)
+ 462  Lumber Mill                 2792  Market Square (northbound only)
+ 659  Paleto Bay                  2925  Downtown LS (Northbound)
 2357  Downtown LS (Southbound)    4159  Sandy Shores
 ```
 
-Quarry and Downtown LS each appear twice because the line calls at them **in
-both directions**. They are the same station, not duplicates. Downtown LS and
+Downtown LS appears twice because the line calls at it **in both
+directions**. It is the same station, not a duplicate. Quarry (nodes 1464 and
+3891), Power Plant (1701) and Port Depot (2667) were dropped on 2 November 2026:
+their lines are commented out in `data/tracks-0.lua`. Downtown LS and
 Market Square were added on 29 September 2026. The two older Downtown passes
 (nodes 2434 and 2865, named Davis Interchange on the arrival board) were
 removed the same day and are skipped the same way as Wind Farm.
@@ -333,7 +335,9 @@ The two states must behave identically or the service falls apart:
 **Regenerate `data/trains.lua` whenever a consist changes.** It is generated
 from `dps-trains-stock/data/trains.xml` and tells the client which models to
 preload per variation. A stale list makes the client load the wrong stock and
-train creation fails with `carriage hash '...' is not loaded`.
+train creation fails with `carriage hash '...' is not loaded`. On DPS Enhanced
+`data/trains.lua` is not generated: it reads the models from `TrainModels` in
+`shared/variations.lua`. `parseTrainConfig` would write over it.
 
 **Model names do not match liveries.** Established in game, not inferred:
 
@@ -405,6 +409,9 @@ luac5.4 -p /tmp/x.lua
   gap clears. Applies to ghosts too (they hold by not advancing), and the hold
   is visible on `private.headwayHold` via `Train:SetHeadwayHold`, so the
   arrival board can show "delayed" and the speed logic cannot fight it.
+- **Paleto block.** The Paleto platform and its approach take one train at a
+  time. A train within 260 m of the platform keeps the block. Any other train
+  within 700 m holds until it has left.
 - **Physical separation — removed.** It held a train whenever another was
   within 60 m on the ground, but track 0 folds back on itself and the check
   could not tell a legitimate parallel pass from a head-on one, so it stopped
@@ -428,7 +435,17 @@ luac5.4 -p /tmp/x.lua
 | `traindebug` | every train: id, type, track, node, handle, dwell (mat *and* ghost), hold, coords — plus a per-track **gap table** vs the ideal spacing (the one-line health check for bunching) |
 | `boarddebug` | arrival-board internals: stations, cumulative distances |
 | `trainspace <track> <count>` | evenly spaced node coordinates for start locations |
-| `setr ox:printlevel:dps-trains debug` | verbose lifecycle logging |
+| `setr ox:printlevel:dps_trains debug` | verbose lifecycle logging |
+| `/trainStats` | admins: every train's id, type and whether it has an entity, in chat |
+| `/findTrain <id>` | admins: where a train is, in chat |
+| `/setTrainSpeed <id> <speed>` | admins: sets a train's speed, 0 to 30. Only with `config.enableExampleCommands` |
+| `/driveTrain`, `/sitInSeat <index>` | in game: drive the closest train, sit in a metro seat. Only with `config.enableExampleCommands` |
+| `parseTrainNode <file>`, `parseTrainConfig <file>` | server console: the track and train set parsers. Only with `config.enableParser` |
+
+Server exports: `getArrivalBoard`, `getMetroTrains`, `getFreightTrains`,
+`createTrain`, `removeTrain`, `getClosestTrackAndNode`, `getClosestStation`,
+`getStationInformation`, `getTrainIDByEntity`, `getTrainById`, `setSpeed`,
+`setTrainVelocity`. Client exports: `driveTrain`, `sitInSeat`.
 
 `handle=nil` means ghost, a number means materialised. `traindebug` gives
 positions as **node indices**. `CTrain` derives `currentCoords` from the node,
