@@ -194,12 +194,22 @@ local PROMPTS = {
     queued   = { 'Disembarking at next stop...', 'clock' },
 }
 
+local DOORS_WAIT = 10000   -- ms a bullet train may stand with its doors shut before you can get off anyway
+
 CreateThread(function()
+    local stoppedAt = nil
     while true do
         local want = nil
         local carriage = ridingCarriage()
         if carriage then
-            if GetEntitySpeed(carriage) < 1.5 then
+            local stopped = GetEntitySpeed(carriage) < 1.5
+            stoppedAt = stopped and (stoppedAt or GetGameTimer()) or nil
+            -- Off the bullet train only once its doors are open: before that the platform side is not known.
+            if stopped and BulletDoorsPending and BulletDoorsPending(carriage)
+                and GetGameTimer() - stoppedAt < DOORS_WAIT then
+                stopped = false
+            end
+            if stopped then
                 if stopRequested then
                     stopRequested = false
                     doDisembark()
@@ -213,6 +223,7 @@ CreateThread(function()
             end
         else
             stopRequested = false
+            stoppedAt = nil
             local ped = PlayerPedId()
             if not IsPedInAnyVehicle(ped, false) and nearestCarriage(5.5, true) and atStation(GetEntityCoords(ped)) then
                 want = 'board'

@@ -40,7 +40,8 @@ tracking that everything here is built on. This is the Enhanced build of
   separate props, 19 on each train. A car gets its doors as soon as it exists in
   a player's game, at any distance, and each door is attached to its car, so it
   moves with it as one piece. Side doors are shut while the train rolls and the
-  platform side opens at a station. The doors between cars open for a player who
+  platform side opens at a station (`side` in `data/tracks-0.lua`), and you get
+  off on that side once the doors are open. The doors between cars open for a player who
   walks up. Where everything goes is read from the pack's own `train_pack.lua`
   when the game starts; none of the pack's data or code is here. `/bulletdoors`
   prints what your game has put on each car.
@@ -272,7 +273,7 @@ passenger trains. Node numbers are from `data/tracks-0.lua`.
 ```
  462  Lumber Mill                 2792  Market Square (northbound only)
  659  Paleto Bay                  2925  Downtown LS (Northbound)
-2357  Downtown LS (Southbound)    4159  Sandy Shores
+2357  Downtown LS (Southbound)    4153  Sandy Shores
 ```
 
 Downtown LS appears twice because the line calls at it **in both
@@ -448,6 +449,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.2.1.** You get off the bullet train on the platform side at every stop: it waits for the doors to open, and the side is always the station's own setting. At Sandy Shores the train now pulls further in, so the passenger cars stand in the station.
 - **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 35 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.
 - **20 December 2026. 2.0.3.** Small fixes. The map no longer shows station blips for Quarry, Wind Farm, Power Plant and Port Depot, which were dropped from the line. Seven metro blips had the wrong name; each now carries the name `shared/stations.lua` gives that platform. `config.variation` in `configs/metro.lua` was empty because of a wrong name; it is now the metro set number. The warning for too many metro start locations had a typo that would have raised an error; fixed. The two spare train labels in `server/main.lua` now say Metro and AERION Bullet Train and take their set numbers from `shared/variations.lua`. The model list for station announcements (`client/announce.lua`) is now read from `TrainModels`, so it holds the trains this build runs.
 - **20 December 2026. 2.0.2.** Two fixes that were running on the test server and are now in the repo. The server no longer goes on with a train a player reports when the server cannot see that train; it writes a warning and stops there. The game build is read from `sv_enforceGameBuild` as text and turned into a number, with 3258 when the setting is empty.
