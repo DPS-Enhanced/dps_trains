@@ -472,6 +472,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.7.5.** Two security guards inside the Sandy Shores station. Not yet seen in game.
 - **27 December 2026. 2.7.4.** Nobody floats or drops in any more: people at every stop, on every seat and on the trains are placed out of sight and only shown once they stand on the floor or sit. Not yet seen in game.
 - **27 December 2026. 2.7.3.** People sit inside the Sandy Shores station too, on the chairs and the round bench, and one person in a transit uniform stands behind a ticket window (tickets can not be bought yet). Not yet seen in game.
 - **27 December 2026. 2.7.2.** The people on the benches sit like players on the train; at first some stood in the bench or sat in the air. Not yet seen in game.
