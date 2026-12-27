@@ -453,6 +453,7 @@ CreateThread(function ()
         })
 
         tracks[trackIndex] = track
+        if trackIndex == 0 or trackIndex == 3 then AddPlatforms(trackIndex, track) end
     end
 
     Wait(1000) -- Mandatory wait just to ensure if theres a connected client nearby the metro coordinates it can register the client script in time to handle the event

@@ -86,6 +86,11 @@ tracking that everything here is built on. This is the Enhanced build of
   a rare one. The server decides once per train where its riders come from and
   who they are (`server/crowd.lua`), so every player sees the same people, and
   the crowd changes each time a train appears. Not yet seen in game.
+- **People wait on the platforms** (2.6.0, `client/platforms.lua`). Three to seven
+  at every stop, from that stop's area, and the same people on the same spots for
+  every player. They are there while you are within about 360 ft of the stop (260 ft
+  in the underground), and the crowd changes only when nobody is near to see it.
+  Not yet seen in game.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -464,6 +469,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.6.0.** People wait on the platforms, matched to the area. They do not walk on or off yet. Not yet seen in game.
 - **27 December 2026. 2.5.0.** NPC riders match the area their train came from: 195 of the game's own people in nine areas, with rare ones now and then. Trains no longer stop at Market Square. Not yet seen in game.
 - **27 December 2026. 2.4.0.** Every player sees the same train. The doors between cars open in everybody's game when any player walks up to them. The NPC riders are the same people in the same seats for everyone, on every train. Not yet seen in game by two players.
 - **27 December 2026. 2.3.3.** Standing up on the moving bullet train no longer drops you through the floor. Not yet seen in game.
