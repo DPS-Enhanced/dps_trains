@@ -23,7 +23,7 @@ local WORLD, THINGS = 1, 16     -- what a probe can hit: the map, props
 local WORK = { s_f_y_scrubs_01 = true, s_m_m_doctor_01 = true, s_m_m_janitor = true, s_m_m_postal_01 = true, s_m_m_ups_01 = true,
     s_f_m_warehouse_01 = true, s_f_m_autoshop_01 = true, s_m_m_autoshop_02 = true, s_m_m_fieldworker_01 = true, s_m_m_gardener_01 = true,
     s_m_m_lathandy_01 = true, a_m_m_mexlabor_01 = true, a_m_m_farmer_01 = true }
-local ROUGH = { s_m_y_dealer_01 = true, u_m_y_tattoo_01 = true, s_f_y_hooker_01 = true, s_f_y_hooker_03 = true, a_m_y_mexthug_01 = true, a_m_m_og_boss_01 = true }
+local ROUGH = { s_m_y_dealer_01 = true, u_m_y_tattoo_01 = true, a_m_y_mexthug_01 = true, a_m_m_og_boss_01 = true }
 local function roleOf(model, time, seed)
     local roll = SharedDice(seed, 21)(100)
     if ROUGH[model] or model:find('^g_') then return 'hustler' end
@@ -333,7 +333,7 @@ local function lookAfterSeats(stop, sitters, peds, here)
                     exports.dps_npc:Rest(s.ped)
                 elseif not s.shown and far < SEAT_IN then
                     if not s.living then
-                        s.living = exports.dps_npc:Live(s.ped, { role = s.role, seed = s.seed })
+                        s.living = exports.dps_npc:Live(s.ped, { role = s.role, seed = s.talk and s.talk.seed or s.seed, side = s.talk and s.talk.side })
                     elseif exports.dps_npc:IsLiving(s.ped) then
                         s.shown = true
                         ShowPerson(s.ped)
@@ -558,6 +558,28 @@ local function putThere(stop, point)
             for _, w in ipairs(hall.walkers) do models[#models + 1] = w.model end
             local walkers = WalkersFor(stop, walk, seed, function(model, s) return roleOf(model, crowd.time, s) end)
             CreateThread(function() WalkAbout(stop, walkers, peds, here) end)
+        end
+        if hall.groups then
+            -- more than half of the rest stand, together or alone; they are the last names
+            local stand, order = ((last - first) * 3 + 4) // 5, {}
+            for i = 1, #hall.groups do order[i] = i end
+            for i = #order, 2, -1 do
+                local j = dice(i)
+                order[i], order[j] = order[j], order[i]
+            end
+            for _, i in ipairs(order) do
+                local group = hall.groups[i]
+                if #group <= stand then
+                    for n, at in ipairs(group) do
+                        local model, own = crowd.people[last], seed + 500 + i * 10 + n
+                        sitters[#sitters + 1] = { make = staffInside, near = at.xyz, places = { at }, where = hall.room, model = model, seed = own,
+                            role = #group > 1 and (n < 3 and 'talker' or 'waiting') or roleOf(model, crowd.time, own),
+                            talk = #group > 1 and n < 3 and { seed = seed + 500 + i * 10, side = n } or nil }
+                        models[#models + 1] = model
+                        last, stand = last - 1, stand - 1
+                    end
+                end
+            end
         end
         for n = first + 1, last do
             local round = hall.rounds and n == first + 1

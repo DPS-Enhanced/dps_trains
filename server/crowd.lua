@@ -60,14 +60,14 @@ end
 local function minutesNow() return (7 * 60 + GetGameTimer() // 2000) % 1440 end
 
 local said
-local function timeOfDay(area)
+local function timeOfDay(area, key)
     local minutes = minutesNow()
     local hour = minutes // 60
     if said ~= hour then
         said = hour
         lib.print.info(('crowds: game clock %02d:%02d'):format(hour, minutes % 60))
     end
-    local times = CROWDS.areaTimes[area] or CROWDS.times
+    local times = CROWDS.stopTimes[CROWDS.sameHours[key] or key] or CROWDS.areaTimes[area] or CROWDS.times
     for _, t in ipairs(times) do
         if t.from < t.till and hour >= t.from and hour < t.till or t.from > t.till and (hour >= t.from or hour < t.till) then return t end
     end
@@ -84,7 +84,8 @@ local function pick(area, side, count, met, rough, most)
     local out, hard = {}, 0
     for n = 1, count do
         local own = CROWDS.areas[area] or CROWDS.anywhere
-        local model = hard < (most or count) and math.random(100) <= (rough or 0) and anyoneFrom(CROWDS.rough[COUNTRY[area] and 'country' or 'city'], side, met)
+        local model = hard < (most or count) and math.random(100) <= (rough or 0) and (anyoneFrom(CROWDS.rough[COUNTRY[area] and 'country' or 'city'], side, met)
+            or not COUNTRY[area] and anyoneFrom(CROWDS.rough.country, side, met))
         if model then hard = hard + 1 end
         if not model then model = math.random(CROWDS.rareOneIn) == 1 and anyoneFrom(CROWDS.rare, side, met) end
         if not model and math.random(100) <= CROWDS.localShare then model = anyoneFrom(own, side, met) end
@@ -100,6 +101,29 @@ local function pick(area, side, count, met, rough, most)
         out[n] = model
     end
     return out
+end
+
+-- The names for inside, in a new order; members of one crew side by side, so that they stand together.
+local CREWS = { 'balla', 'fam', 'kor', 'chi', 'arm', 'mex', 'azteca', 'salva', 'strpunk', 'vagos', 'lost' }
+local function mixHall(crowd)
+    local first, alone, crews = crowd.stand + crowd.bench, {}, {}
+    for n = first + 1, #crowd.people do
+        local model, crew = crowd.people[n], nil
+        for _, name in ipairs(CREWS) do
+            if model:find('^g_') and model:find('_' .. name) then crew = name break end
+        end
+        local list = alone
+        if crew then
+            crews[crew] = crews[crew] or {}
+            list = crews[crew]
+        end
+        list[#list + 1] = model
+    end
+    local out = shuffled(alone)
+    for _, name in ipairs(CREWS) do
+        for _, model in ipairs(crews[name] or {}) do out[#out + 1] = model end
+    end
+    for n, model in ipairs(out) do crowd.people[first + n] = model end
 end
 
 local function areaOfStation(coords)
@@ -235,6 +259,96 @@ local MEASURED = {
             },
         },
     },
+
+    -- Los Santos, northbound: its platform is on the left of the train
+    ['0:2925'] = {
+        bench = 'prop_bench_06',
+        benches = { vec4(718.24, -527.85, 26.41, 234.9), vec4(722.95, -521.31, 26.57, 234.2), vec4(709.17, -541.54, 26.09, 237.4), vec4(704.67, -548.70, 25.92, 238.7),
+            vec4(700.65, -555.51, 25.76, 240.2), vec4(696.69, -562.59, 25.60, 241.3), vec4(692.85, -569.76, 25.44, 242.2), vec4(689.19, -577.09, 25.28, 243.5),
+            vec4(682.15, -592.31, 25.07, 245.8), vec4(679.15, -599.66, 25.07, 247.8), vec4(676.34, -607.12, 25.07, 249.6), vec4(685.61, -584.50, 25.12, 244.6),
+            vec4(713.46, -534.85, 26.25, 236.5) },
+    },
+    -- Los Santos, southbound, with the hall: two floors, tickets and customer service on the lower one.
+    -- Places are read from the station's map files; the benches outside were tagged by Damon.
+    ['0:2357'] = {
+        bench = 'prop_bench_06',
+        benches = { vec4(731.20, -537.30, 26.41, 55.0), vec4(731.79, -537.71, 26.41, 235.0), vec4(735.94, -530.71, 26.57, 52.6), vec4(736.52, -531.15, 26.57, 232.6),
+            vec4(726.80, -543.78, 26.24, 57.0), vec4(727.40, -544.17, 26.25, 237.0), vec4(722.69, -550.27, 26.09, 57.9), vec4(723.30, -550.65, 26.09, 237.9),
+            vec4(718.64, -556.98, 25.93, 59.2), vec4(719.26, -557.35, 25.93, 239.2), vec4(714.62, -563.63, 25.77, 60.8), vec4(715.26, -563.99, 25.77, 240.8),
+            vec4(710.77, -570.46, 25.60, 61.6), vec4(711.40, -570.81, 25.60, 241.6), vec4(707.10, -577.30, 25.44, 62.6), vec4(707.74, -577.63, 25.44, 242.6),
+            vec4(703.53, -584.29, 25.28, 63.3), vec4(704.18, -584.62, 25.28, 243.3), vec4(700.13, -591.21, 25.12, 65.8), vec4(700.79, -591.50, 25.12, 245.8),
+            vec4(696.96, -598.33, 25.07, 65.8), vec4(697.62, -598.62, 25.07, 245.8), vec4(694.04, -605.52, 25.07, 68.4), vec4(694.71, -605.79, 25.07, 248.4),
+            vec4(691.30, -612.81, 25.07, 71.1), vec4(691.98, -613.04, 25.07, 251.1), vec4(719.59, -565.62, 25.17, 239.4), vec4(725.70, -555.67, 25.43, 238.5),
+            vec4(728.71, -550.66, 25.54, 237.6), vec4(735.05, -541.45, 25.78, 236.4) },
+        hall = {
+            room = 'room01_trainstation',
+            middle = vec3(749.00, -555.00, 26.94),
+            chair = 'prop_bench_06',
+            chairs = { vec4(757.99, -575.16, 32.64, 90.0), vec4(753.65, -543.21, 32.64, 90.0), vec4(753.65, -549.96, 32.64, 90.0), vec4(757.99, -553.91, 32.64, 90.0),
+                vec4(750.19, -557.10, 32.64, 270.0), vec4(750.19, -563.41, 32.64, 270.0), vec4(754.35, -543.21, 32.64, 270.0), vec4(750.19, -549.98, 32.64, 270.0),
+                vec4(750.19, -571.98, 32.64, 270.0), vec4(754.35, -549.96, 32.64, 270.0), vec4(750.19, -543.23, 32.64, 270.0), vec4(757.99, -549.42, 32.64, 90.0),
+                vec4(753.65, -563.39, 32.64, 90.0), vec4(750.19, -535.52, 32.64, 270.0), vec4(757.99, -544.98, 32.64, 90.0), vec4(754.35, -563.39, 32.64, 270.0),
+                vec4(757.99, -561.96, 32.64, 90.0), vec4(757.99, -540.63, 32.64, 90.0), vec4(753.65, -571.96, 32.64, 90.0), vec4(757.99, -566.50, 32.64, 90.0),
+                vec4(753.65, -535.54, 32.64, 90.0), vec4(754.35, -571.96, 32.64, 270.0), vec4(757.99, -570.84, 32.64, 90.0), vec4(754.35, -535.54, 32.64, 270.0),
+                vec4(742.26, -557.29, 26.94, 268.3), vec4(742.12, -561.73, 26.94, 268.1), vec4(742.00, -566.13, 26.94, 268.3), vec4(741.87, -570.54, 26.94, 268.3),
+                vec4(742.60, -544.74, 26.94, 268.1), vec4(742.75, -540.35, 26.94, 268.1), vec4(742.87, -536.00, 26.94, 268.3), vec4(742.49, -549.12, 26.94, 268.1) },
+            info = { model = 's_m_m_lsmetro_01', chair = vec4(751.86, -553.89, 26.94, 89.0) },
+            -- one inside by the platform doors, one outside them
+            guards = {
+                { model = 's_m_m_security_01', at = vec4(744.19, -550.84, 26.94, 262.0) },
+                { model = 's_m_m_armoured_02', at = vec4(739.59, -550.64, 25.96, 90.0), outside = true },
+            },
+            points = {
+                w1 = vec2(744.49, -570.44), w3 = vec2(744.49, -557.64), a1 = vec2(748.69, -570.44), a2 = vec2(748.69, -566.94), a3 = vec2(748.69, -563.94),
+                a4 = vec2(748.69, -557.64), a5 = vec2(748.69, -553.34), a6 = vec2(748.69, -549.04), a7 = vec2(748.69, -542.04), a8 = vec2(748.69, -535.04),
+                b1 = vec2(752.99, -570.44), b2 = vec2(752.99, -566.94), b3 = vec2(752.99, -563.94), b4 = vec2(752.99, -557.64), b5 = vec2(753.29, -549.04),
+                b6 = vec2(753.29, -542.04), b7 = vec2(753.29, -535.04),
+            },
+            links = { { 'w1', 'a1' }, { 'w3', 'a4' }, { 'a1', 'a2' }, { 'a2', 'a3' }, { 'a3', 'a4' }, { 'a4', 'a5' }, { 'a5', 'a6' },
+                { 'a6', 'a7' }, { 'a7', 'a8' }, { 'b1', 'b2' }, { 'b2', 'b3' }, { 'b3', 'b4' }, { 'b5', 'b6' }, { 'b6', 'b7' },
+                { 'a1', 'b1' }, { 'a4', 'b4' }, { 'a6', 'b5' }, { 'a8', 'b7' } },
+            homes = {
+                { point = 'a1', at = vec4(747.09, -572.14, 26.94, 0.0), board = { point = 'b2', at = vec4(754.39, -569.24, 26.94, 285.0) },
+                    tickets = { { point = 'a2', at = vec4(749.80, -566.94, 26.94, 270.0) }, { point = 'a2', at = vec4(749.80, -565.80, 26.94, 270.0) } } },
+                { point = 'a3', at = vec4(746.89, -564.74, 26.94, 270.0), board = { point = 'a2', at = vec4(747.49, -567.54, 26.94, 142.0) },
+                    tickets = { { point = 'a3', at = vec4(749.80, -564.66, 26.94, 270.0) }, { point = 'a3', at = vec4(749.80, -563.64, 26.94, 270.0) } } },
+                { point = 'a4', at = vec4(746.79, -558.94, 26.94, 200.0), board = { point = 'a6', at = vec4(747.29, -547.74, 26.94, 23.0) },
+                    tickets = { { point = 'a3', at = vec4(749.80, -562.51, 26.94, 270.0) }, { point = 'a3', at = vec4(749.80, -561.37, 26.94, 270.0) } },
+                    extra = { place = { point = 'b5', at = vec4(754.24, -546.34, 26.94, 270.0) }, ms = 12000, act = 'buttons' } },
+                { point = 'b1', at = vec4(754.39, -572.24, 26.94, 60.0), board = { point = 'b2', at = vec4(754.39, -568.14, 26.94, 270.0) },
+                    tickets = { { point = 'b2', at = vec4(751.96, -566.94, 26.94, 90.0) }, { point = 'b2', at = vec4(751.96, -565.80, 26.94, 90.0) } } },
+                { point = 'b3', at = vec4(754.59, -562.74, 26.94, 90.0), board = { point = 'b2', at = vec4(754.39, -567.04, 26.94, 255.0) },
+                    tickets = { { point = 'b3', at = vec4(751.96, -564.66, 26.94, 90.0) }, { point = 'b3', at = vec4(751.96, -563.64, 26.94, 90.0) } },
+                    extra = { place = { point = 'b6', at = vec4(754.24, -545.04, 26.94, 270.0) }, ms = 12000, act = 'buttons' } },
+                { point = 'b4', at = vec4(754.29, -558.34, 26.94, 120.0), board = { point = 'b6', at = vec4(753.99, -540.04, 26.94, 282.0) },
+                    tickets = { { point = 'b3', at = vec4(751.96, -562.51, 26.94, 90.0) }, { point = 'b3', at = vec4(751.96, -561.37, 26.94, 90.0) } },
+                    extra = { place = { point = 'b6', at = vec4(754.34, -537.98, 26.94, 270.0) }, ms = 12000, act = 'buttons', after = 'coffee' } },
+            },
+            walkers = {
+                { kind = 'cleaner', model = 's_m_m_janitor', stops = {
+                    { place = { point = 'b7', at = vec4(754.69, -534.34, 26.94, 110.0) }, role = 'cleaner', from = 12000, to = 20000 },
+                    { place = { point = 'w1', at = vec4(744.69, -572.24, 26.94, 20.0) }, role = 'sweeper', from = 22000, to = 36000 },
+                    { place = { point = 'a8', at = vec4(749.29, -533.74, 26.94, 180.0) }, role = 'sweeper', from = 22000, to = 36000 },
+                    { place = { point = 'b1', at = vec4(751.69, -572.64, 26.94, 10.0) }, role = 'sweeper', from = 22000, to = 36000 },
+                    { place = { point = 'a6', at = vec4(749.79, -547.94, 26.94, 200.0) }, role = 'sweeper', from = 22000, to = 36000 },
+                    { place = { point = 'w3', at = vec4(744.69, -557.54, 26.94, 300.0) }, role = 'sweeper', from = 22000, to = 36000 },
+                } },
+            },
+            -- people on their feet: two who talk (and one who listens), or somebody alone
+            groups = {
+                { vec4(745.89, -561.34, 26.94, 270.0), vec4(746.89, -561.34, 26.94, 90.0), vec4(746.39, -560.44, 26.94, 180.0) },
+                { vec4(744.39, -543.34, 26.94, 0.0), vec4(744.39, -542.34, 26.94, 180.0) },
+                { vec4(750.29, -533.34, 26.94, 270.0), vec4(751.19, -533.34, 26.94, 90.0) },
+                { vec4(752.09, -530.94, 32.64, 270.0), vec4(753.09, -530.94, 32.64, 90.0), vec4(752.59, -530.04, 32.64, 180.0) },
+                { vec4(752.09, -557.94, 32.64, 270.0), vec4(753.09, -557.94, 32.64, 90.0) },
+                { vec4(747.09, -533.34, 26.94, 190.0) },
+                { vec4(744.49, -565.44, 26.94, 270.0) },
+                { vec4(750.99, -569.54, 32.64, 90.0) },
+                { vec4(750.89, -540.94, 32.64, 90.0) },
+                { vec4(756.09, -554.94, 32.64, 120.0) },
+            },
+        },
+    },
 }
 
 -- Halls the game's own people must stay out of, corner to corner, where the stop has no `hall` yet.
@@ -317,17 +431,22 @@ lib.callback.register('dps_trains:platforms', function() return platforms end)
 function RefreshPlatforms(crowds, where, all)
     local changed = false
     for _, stop in ipairs(platforms) do
-        local now, seen = timeOfDay(stop.area), false
+        local now, seen = timeOfDay(stop.area, stop.key), false
         for i = 1, #where do
             if #(where[i] - stop.centre) < UNSEEN then seen = true break end
         end
         local old = crowds[stop.key]
         if not old or not seen and (all or old.time ~= now.name) then
             local met = {}
-            -- nobody who waits looks like the staff
-            for _, w in ipairs(stop.hall and stop.hall.walkers or {}) do met[w.model] = true end
-            for _, g in ipairs(stop.hall and stop.hall.guards or {}) do met[g.model] = true end
             for _, other in ipairs(platforms) do
+                -- nobody who waits looks like the staff, here or at a stop close by
+                local hall = #(other.centre - stop.centre) < CLOSE and other.hall
+                if hall then
+                    for _, w in ipairs(hall.walkers or {}) do met[w.model] = true end
+                    for _, g in ipairs(hall.guards or {}) do met[g.model] = true end
+                    if hall.info then met[hall.info.model] = true end
+                    if hall.clerk then met[hall.clerk] = true end
+                end
                 if other ~= stop and crowds[other.key] and #(other.centre - stop.centre) < CLOSE then
                     for _, model in ipairs(crowds[other.key].people) do met[model] = true end
                 end
@@ -336,7 +455,12 @@ function RefreshPlatforms(crowds, where, all)
             local many = stop.benches and now.seated or now
             local crowd = { seed = math.random(1, 0x3FFFFFFF), time = now.name, stand = between(many.stand),
                 bench = stop.benches and between(many.bench) or 0, hall = stop.hall and between(many.hall) or 0 }
-            crowd.people = pick(stop.area, 'platform', crowd.stand + crowd.bench + crowd.hall, met, now.rough, now.roughMost)
+            local own = crowd.hall > 0 and CROWDS.ours[stop.key] or {}
+            local some = math.min(#own, 2)
+            crowd.people = pick(stop.area, 'platform', crowd.stand + crowd.bench + crowd.hall - some, met, now.rough, now.roughMost)
+            local list = shuffled(own)
+            for n = 1, some do crowd.people[#crowd.people + 1] = list[n] end
+            mixHall(crowd)
             crowds[stop.key] = crowd
             GlobalState['platformCrowd:' .. stop.key] = crowds[stop.key]    -- one each: small enough to send
             changed = true

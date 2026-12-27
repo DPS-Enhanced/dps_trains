@@ -477,6 +477,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.11.0.** The big Los Santos station is staffed and full: customer service at the ticket desk, two guards, a cleaner, travellers at the ticket machines, people in groups and alone on both floors, and people on the benches inside and on both platforms. Never fewer than 10 inside and 7 on each platform, up to 22 and 14 in the rush; rough company late at night. Two of our own add-on people (dps_extrapeds) are inside at a time. Its hours are `stopTimes` in `data/crowds.lua`. Not yet seen in game.
 - **27 December 2026. 2.10.4.** At Los Santos the northbound train opens its doors on the left, where its platform is; it opened them towards the other track. People wait on that platform now too. Not yet seen in game.
 - **27 December 2026. 2.10.3.** The whole hall of the Los Santos station is closed to the game's own people, who ran about in it and into the walls. At every station they now fade out even when you look at them, and the game makes none in the hall nearest to you. Not yet seen in game.
 - **27 December 2026. 2.10.2.** A station holds only the people we chose. The game's own street people are kept off its benches, machines and platforms, at every stop: they gave the same face many times over, and bare chests. Not yet seen in game.
