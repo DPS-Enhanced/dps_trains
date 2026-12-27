@@ -28,6 +28,8 @@ local said = {}           -- "index:phase" -> GetGameTimer() when it was asked f
 
 local function onTrain()
     local ped = PlayerPedId()
+    -- Walking around inside the bullet train counts as riding.
+    if BulletCarAt and BulletCarAt(GetEntityCoords(ped)) then return true end
     -- In a game seat, or held on a seat spot by the rider tools.
     local veh = IsPedInAnyVehicle(ped, false) and GetVehiclePedIsIn(ped, false) or GetEntityAttachedTo(ped)
     if veh == 0 or not IsEntityAVehicle(veh) then return false end

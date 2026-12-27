@@ -13,7 +13,9 @@
 -- game starts, so none of the pack's data is in this resource. Doors are local objects:
 -- each player's game makes its own, nothing goes over the network.
 
-BulletCoaches = {}   -- [model name] = { seats = { vec4 }, dict =, clip = }, for client/ridertools.lua
+-- [model name] = { seats = { vec4 }, dict =, clip = } for the NPC riders (client/ridertools.lua), and
+-- cushions = { vec4 }, window = { [aisle seat] = window seat } for the players (client/bulletseats.lua).
+BulletCoaches = {}
 
 if not TrainVariations.bulletOn then return end
 
@@ -68,18 +70,30 @@ for name, wagon in pairs(pack.wagons) do
 
     if wagon.seats then
         -- The pack gives the seat cushion and how far the sitting animation sits from it.
-        local shift, seats = wagon.seats.animOffset, {}
+        local shift, seats, cushions = wagon.seats.animOffset, {}, {}
         for _, s in ipairs(wagon.seats.offsets) do
             local driver = joaat(name) == ENGINE and s.y > 0.0
             if not driver then
                 local h = math.rad(s.w)
+                cushions[#cushions + 1] = s
                 seats[#seats + 1] = vec4(
                     s.x + math.cos(h) * shift.x - math.sin(h) * shift.y,
                     s.y + math.sin(h) * shift.x + math.cos(h) * shift.y,
                     s.z + shift.z, s.w)
             end
         end
-        BulletCoaches[name] = { seats = seats, dict = wagon.seats.anim.dict, clip = wagon.seats.anim.clip }
+        -- Two seats side by side on one side of the aisle are a pair: the outer one is the window seat.
+        local window = {}
+        for a, inner in ipairs(cushions) do
+            for w, outer in ipairs(cushions) do
+                if math.abs(inner.y - outer.y) < 0.3 and inner.x * outer.x > 0.0 and inner.w == outer.w
+                    and math.abs(outer.x) > math.abs(inner.x) + 0.2 then
+                    window[a] = w
+                end
+            end
+        end
+        BulletCoaches[name] = { seats = seats, cushions = cushions, window = window,
+            dict = wagon.seats.anim.dict, clip = wagon.seats.anim.clip }
     end
 end
 
@@ -88,7 +102,6 @@ end
 -- ============================================
 local cars = {}        -- [car] = { doors = { { obj =, spec =, bone =, open =, want = } }, engine =, wagon = }
 local platform = {}    -- [engine] = 'l', 'r' or 'both' while it stands with its doors open
-local stoodAt = {}     -- [engine] = the same side, kept until the train rolls again
 local modelsReady = false
 local complained = {}
 
@@ -154,40 +167,33 @@ local function takeOff(car)
 end
 
 -- ============================================
--- Which side is the platform
+-- Which side is the platform, and who is aboard
 -- ============================================
-
--- Height of the ground beside a car, measured from the rails, and where it is.
-local function groundBeside(car, left)
-    local x = left and -2.7 or 2.7
-    local from = GetOffsetFromEntityInWorldCoords(car, x, 0.0, 3.0)
-    local to = GetOffsetFromEntityInWorldCoords(car, x, 0.0, -1.5)
-    local probe = StartExpensiveSynchronousShapeTestLosProbe(from.x, from.y, from.z, to.x, to.y, to.z, 1 + 16, car, 7)
-    local _, hit, point = GetShapeTestResult(probe)
-    if hit == 0 or hit == false then return nil end
-    return 3.0 - (from.z - point.z), point
-end
 
 -- The platform side is the station's own setting (data/tracks-N.lua: 0 left, 1 right, 2 both).
 local function platformOf(setting)
     return setting == 0 and 'l' or setting == 2 and 'both' or 'r'
 end
 
--- Where to step off a standing car: on the platform side, also in the last seconds when the
--- doors are shut again. nil for any other train, and before the doors have opened.
-function BulletStepOff(car)
-    local entry = cars[car]
-    local side = entry and entry.engine and stoodAt[entry.engine]
-    if not side then return nil end
-    local left = side == 'l'
-    local _, point = groundBeside(car, left)
-    return point or GetOffsetFromEntityInWorldCoords(car, left and -2.7 or 2.7, 0.0, 0.5)
+-- The bullet car a point is inside of, or nil.
+function BulletCarAt(pos)
+    for car in pairs(cars) do
+        if DoesEntityExist(car) and #(GetEntityCoords(car) - pos) < 15.0 then
+            local at = GetOffsetFromEntityGivenWorldCoords(car, pos.x, pos.y, pos.z)
+            local low, high = GetModelDimensions(GetEntityModel(car))
+            if math.abs(at.x) < 1.75 and at.y > low.y and at.y < high.y and at.z > 1.0 and at.z < 3.8 then
+                return car
+            end
+        end
+    end
+    return nil
 end
 
--- True on a bullet train whose doors have not opened yet at this stop.
-function BulletDoorsPending(car)
+-- A car's engine and its place in the train (0 is the engine): the same for every player.
+function BulletCarPlace(car)
     local entry = cars[car]
-    return entry ~= nil and entry.engine ~= nil and stoodAt[entry.engine] == nil
+    if not entry or not entry.engine then return nil end
+    return entry.engine, entry.index
 end
 
 -- ============================================
@@ -222,22 +228,18 @@ local function scan()
     for engine in pairs(platform) do
         if not DoesEntityExist(engine) then platform[engine] = nil end
     end
-    for engine in pairs(stoodAt) do
-        if not DoesEntityExist(engine) or GetEntitySpeed(engine) > 1.5 then stoodAt[engine] = nil end
-    end
 
     for _, engine in ipairs(engines) do
-        if cars[engine] then cars[engine].engine = engine end
+        if cars[engine] then cars[engine].engine, cars[engine].index = engine, 0 end
         for i = 1, 12 do
             local car = GetTrainCarriage(engine, i)
             if not car or car == 0 or car == engine then break end
-            if cars[car] then cars[car].engine = engine end
+            if cars[car] then cars[car].engine, cars[car].index = engine, i end
         end
 
         local setting = Entity(engine).state.trainDoors
         if setting and GetEntitySpeed(engine) < STANDING then
             platform[engine] = platformOf(setting)
-            stoodAt[engine] = platform[engine]
         else
             platform[engine] = nil
         end
@@ -303,7 +305,7 @@ CreateThread(function()
             local cam = GetGameplayCamCoord()
             local hour = GetClockHours()
             local dark = hour >= 19 or hour < 6
-            local riding = GetEntityAttachedTo(PlayerPedId())
+            local riding = BulletCarAt(GetEntityCoords(PlayerPedId()))
             for car, entry in pairs(cars) do
                 if (dark or car == riding) and DoesEntityExist(car) then
                     local dist = #(GetEntityCoords(car) - cam)

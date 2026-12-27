@@ -35,16 +35,22 @@ tracking that everything here is built on. This is the Enhanced build of
   asset pack, not in this repository): a power car, a bistro car, 3 passenger
   cars and a car carrier. Start it before this resource. The bullet trains are
   only asked for while the pack is started, because asking the game for a train
-  set it does not have crashes clients. Not yet seen in game.
+  set it does not have crashes clients. Ridden in game on 27 December 2026.
 - **Its doors, seats and lamps are put on by `client/bullet.lua`.** The doors are
   separate props, 19 on each train. A car gets its doors as soon as it exists in
   a player's game, at any distance, and each door is attached to its car, so it
   moves with it as one piece. Side doors are shut while the train rolls and the
-  platform side opens at a station (`side` in `data/tracks-0.lua`), and you get
-  off on that side once the doors are open. The doors between cars open for a player who
-  walks up. Where everything goes is read from the pack's own `train_pack.lua`
+  platform side opens at a station (`side` in `data/tracks-0.lua`). The doors
+  between cars open for a player who walks up. Where everything goes is read from the pack's own `train_pack.lua`
   when the game starts; none of the pack's data or code is here. `/bulletdoors`
   prints what your game has put on each car.
+- **You walk on and off the bullet train** (2.3.0, `client/bulletseats.lua`).
+  Walk in through the open doors and through the train from car to car. Look at a
+  free seat next to you and `[E] Sit`: you step to it, turn and sit down.
+  `[E] Stand up` puts you back in the aisle. The window seat of a pair fills
+  first. A seat holds one player (`server/bulletseats.lua`), and an NPC rider
+  makes way for a player. The moves are the game's own chair animations. The
+  sitting part is not yet seen in game.
 - **Trains keep their distance on the big loop** (2.2.0). Passenger trains wait
   longer at a station when the train ahead is close. The freight has no stops, so
   it drops its speed, down to half, until its gap is right. Any train eases off
@@ -63,7 +69,7 @@ tracking that everything here is built on. This is the Enhanced build of
   is hidden at eight stations when a player comes near. `/clearfence` hides it
   within 40 m of where you stand. Do not run `dps-stationclear` as well.
 - **Riding is built in** (`client/ridertools.lua`, was `dps-traintools`). At a
-  station next to a train, `[E] Board Train`. Riding: `[E] Disembark` when the
+  station next to a metro or freight train, `[E] Board Train`. Riding: `[E] Disembark` when the
   train stands, `[E] Disembark at next stop` while it moves, and you step off
   when it halts. Metro cars carry a few local NPC riders, and now and then a
   freight train has a stowaway. Metro seats come from `configs/metro.lua`
@@ -449,7 +455,8 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
-- **27 December 2026. 2.2.1.** You get off the bullet train on the platform side at every stop: it waits for the doors to open, and the side is always the station's own setting. At Sandy Shores the train now pulls further in, so the passenger cars stand in the station.
+- **27 December 2026. 2.3.0.** On the bullet train you walk on, pick a seat, sit down and stand up again, and walk off. `[E] Board Train` is gone there. Riders no longer vanish when the train leaves a station that has an inside. The metro is unchanged. Not yet seen in game.
+- **27 December 2026. 2.2.1.** The bullet train's doors open on the station's own side at every stop. At Sandy Shores the train now pulls further in, so the passenger cars stand in the station.
 - **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 35 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.
 - **20 December 2026. 2.0.3.** Small fixes. The map no longer shows station blips for Quarry, Wind Farm, Power Plant and Port Depot, which were dropped from the line. Seven metro blips had the wrong name; each now carries the name `shared/stations.lua` gives that platform. `config.variation` in `configs/metro.lua` was empty because of a wrong name; it is now the metro set number. The warning for too many metro start locations had a typo that would have raised an error; fixed. The two spare train labels in `server/main.lua` now say Metro and AERION Bullet Train and take their set numbers from `shared/variations.lua`. The model list for station announcements (`client/announce.lua`) is now read from `TrainModels`, so it holds the trains this build runs.
 - **20 December 2026. 2.0.2.** Two fixes that were running on the test server and are now in the repo. The server no longer goes on with a train a player reports when the server cannot see that train; it writes a warning and stops there. The game build is read from `sv_enforceGameBuild` as text and turned into a number, with 3258 when the setting is empty.
