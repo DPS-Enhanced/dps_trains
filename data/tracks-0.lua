@@ -4230,8 +4230,8 @@ return {
         vec(1084.4800, 3231.4500, 39.2565),
     },
     stations = {
-        { coords = vec(-446.8200, 5362.5098, 80.6654), node = 462, side = 1 },  -- Lumber Mill
-        { coords = vec(183.5400, 6357.5900, 31.7200), node = 659, side = 0 },  -- Paleto Bay (Damon platform)
+        { coords = vec(-446.8200, 5362.5098, 80.6654), node = 462, side = 0 },  -- Lumber Mill
+        { coords = vec(183.5400, 6357.5900, 31.7200), node = 659, side = 2 },  -- Paleto Bay (Damon platform)
         -- DROPPED 2026-11-02 (Damon: ELRT passenger stops only Sandy, logging camp, Paleto, downtown LS, Market Square): { coords = vec(2610.6600, 2928.0400, 39.8400), node = 1464, side = 1 },  -- Quarry northbound (Damon platform)
         -- DROPPED 2026-11-02 (Damon: ELRT passenger stops only Sandy, logging camp, Paleto, downtown LS, Market Square): { coords = vec(2450.2700, 2482.3501, 41.0655), node = 1555, side = 1 },  -- Wind Farm
         -- DROPPED 2026-11-02 (Damon: ELRT passenger stops only Sandy, logging camp, Paleto, downtown LS, Market Square): { coords = vec(2610.9900, 1649.7100, 26.6153), node = 1701, side = 1 },  -- Power Plant

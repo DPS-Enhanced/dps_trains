@@ -37,7 +37,8 @@ tracking that everything here is built on. This is the Enhanced build of
   only asked for while the pack is started, because asking the game for a train
   set it does not have crashes clients. Ridden in game on 27 December 2026.
 - **Its doors, seats and lamps are put on by `client/bullet.lua`.** The doors are
-  separate props, 19 on each train. A car gets its doors as soon as it exists in
+  separate props, 19 on each train, plus the loading ramp that is the back wall
+  of the last car and stays shut. A car gets its doors as soon as it exists in
   a player's game, at any distance, and each door is attached to its car, so it
   moves with it as one piece. Side doors are shut while the train rolls and the
   platform side opens at a station (`side` in `data/tracks-0.lua`). The doors
@@ -49,8 +50,9 @@ tracking that everything here is built on. This is the Enhanced build of
   free seat next to you and `[E] Sit`: you step to it, turn and sit down.
   `[E] Stand up` puts you back in the aisle. The window seat of a pair fills
   first. A seat holds one player (`server/bulletseats.lua`), and an NPC rider
-  makes way for a player. The moves are the game's own chair animations. The
-  sitting part is not yet seen in game.
+  makes way for a player. The moves are the game's own chair animations.
+  Walking and the doors were seen in game on 27 December 2026; the sitting part
+  is not yet seen in game.
 - **Trains keep their distance on the big loop** (2.2.0). Passenger trains wait
   longer at a station when the train ahead is close. The freight has no stops, so
   it drops its speed, down to half, until its gap is right. Any train eases off
@@ -455,6 +457,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.3.1.** The bullet train's last car has its back wall, the loading ramp. Doors open on the left at Lumber Mill and on both sides at Paleto Bay. The seats know each car by its model number, not its name, because `[E] Sit` did not work in game. Not yet seen in game.
 - **27 December 2026. 2.3.0.** On the bullet train you walk on, pick a seat, sit down and stand up again, and walk off. `[E] Board Train` is gone there. Riders no longer vanish when the train leaves a station that has an inside. The metro is unchanged. Not yet seen in game.
 - **27 December 2026. 2.2.1.** The bullet train's doors open on the station's own side at every stop. At Sandy Shores the train now pulls further in, so the passenger cars stand in the station.
 - **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 35 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.

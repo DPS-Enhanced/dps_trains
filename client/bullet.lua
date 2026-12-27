@@ -7,13 +7,14 @@
 --     keeps them until the car is gone. Nobody sees a train go by with holes in it.
 --   * Every door is attached to its car, so it moves as one piece with it at any speed.
 --   * Side doors are shut while the train rolls. At a station the platform side slides open.
---   * The doors between cars open for a player who walks up to them. Cab doors stay shut.
+--   * The doors between cars open for a player who walks up to them. Cab doors and the loading
+--     ramp at the back of the last car stay shut.
 --
 -- Where each door, seat and lamp goes is read from the pack's own train_pack.lua when the
 -- game starts, so none of the pack's data is in this resource. Doors are local objects:
 -- each player's game makes its own, nothing goes over the network.
 
--- [model name] = { seats = { vec4 }, dict =, clip = } for the NPC riders (client/ridertools.lua), and
+-- [model hash] = { seats = { vec4 }, dict =, clip = } for the NPC riders (client/ridertools.lua), and
 -- cushions = { vec4 }, window = { [aisle seat] = window seat } for the players (client/bulletseats.lua).
 BulletCoaches = {}
 
@@ -66,6 +67,12 @@ for name, wagon in pairs(pack.wagons) do
         }
         doorModels[joaat(panel.prop)] = panel.prop
     end
+    -- The last car is a car carrier. Its back wall is the loading ramp, a separate prop: kept shut.
+    if wagon.ramp then
+        entry.doors[#entry.doors + 1] = { model = joaat(wagon.ramp.prop), slide = vec3(0.0, 0.0, 0.0),
+            kind = 'ramp', at = wagon.ramp.hinge }
+        doorModels[joaat(wagon.ramp.prop)] = wagon.ramp.prop
+    end
     wagons[joaat(name)] = entry
 
     if wagon.seats then
@@ -92,7 +99,7 @@ for name, wagon in pairs(pack.wagons) do
                 end
             end
         end
-        BulletCoaches[name] = { seats = seats, cushions = cushions, window = window,
+        BulletCoaches[joaat(name)] = { seats = seats, cushions = cushions, window = window,
             dict = wagon.seats.anim.dict, clip = wagon.seats.anim.clip }
     end
 end
@@ -133,15 +140,15 @@ local function loadDoorModels()
 end
 
 local function place(car, door)
-    local s = door.spec.slide
-    AttachEntityToEntity(door.obj, car, door.bone, s.x * door.open, s.y * door.open, s.z * door.open,
+    local s, at = door.spec.slide, door.spec.at or vec3(0.0, 0.0, 0.0)
+    AttachEntityToEntity(door.obj, car, door.bone, at.x + s.x * door.open, at.y + s.y * door.open, at.z + s.z * door.open,
         0.0, 0.0, 0.0, false, false, door.spec.kind ~= 'cab', false, 2, true)
 end
 
 local function hang(car, spec)
     if not HasModelLoaded(spec.model) then return nil end
-    local bone = GetEntityBoneIndexByName(car, spec.bone)
-    if bone == -1 then
+    local bone = spec.bone and GetEntityBoneIndexByName(car, spec.bone) or -1
+    if spec.bone and bone == -1 then
         complain(spec.bone, ('no %s on the car, that door is left off'):format(spec.bone))
         return nil
     end
