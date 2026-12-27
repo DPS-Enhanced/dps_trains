@@ -80,17 +80,20 @@ tracking that everything here is built on. This is the Enhanced build of
   `/seatmark` (prints the car model and your offset to the server console) and
   `/traindoors` (door parts per car; add `0`, `1` or `2` to open the doors,
   `off` to close them). Do not run `dps-traintools` as well.
-- **The riders match the area** (2.5.0, `data/crowds.lua`). Each station has an
-  `area` in `shared/stations.lua`: commuters from Paleto Bay, country and desert
-  people from Sandy, office workers downtown, and so on for the metro. About one rider in ten is
-  a rare one. The server decides once per train where its riders come from and
-  who they are (`server/crowd.lua`), so every player sees the same people, and
-  the crowd changes each time a train appears. Not yet seen in game.
-- **People wait on the platforms** (2.6.0, `client/platforms.lua`). Three to seven
-  at every stop, from that stop's area, and the same people on the same spots for
-  every player. They are there while you are within about 360 ft of the stop (260 ft
-  in the underground), and the crowd changes only when nobody is near to see it.
-  Not yet seen in game.
+- **NPC riders and people on the platforms** (2.7.0, `data/crowds.lua`,
+  `server/crowd.lua`, `client/platforms.lua`, `client/ridertools.lua`). Each station
+  has an `area` in `shared/stations.lua`: commuters from Paleto Bay, country people
+  from Sandy, office workers downtown, and so on for the metro. Everybody was picked
+  from their photo and is fully dressed; about one in 14 is a rare one. The server
+  picks each person by name, so every player sees the same people. Nobody is there
+  twice: trains and platforms never share a person, two trains do not, and neither do
+  two platforms close together. The game's own street people of the same model, and
+  its homeless people, are kept away while you are near.
+- They wait like people do: phone, coffee, arms crossed, a look at the watch, a few
+  steps up and down, talking in pairs. They look at who comes near and at the train,
+  and run from shooting. Riders read, call or drink. The moves go by the server's
+  clock, so all players see the same. Sandy Shores has nobody waiting until its
+  platform is measured. Not yet seen in game.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -469,6 +472,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.7.0.** NPC riders and platform people: nobody twice, everybody dressed, natural behaviour, nobody standing in a bench. Not yet seen in game.
 - **27 December 2026. 2.6.1.** Platform people are set down on the real floor as you come near; some floated at Paleto Bay. Near you they are not held still, and walk back to their spot when bumped. The doors between cars open again on a moving train (broken since 2.4.0). Nobody can run out through the ramp at the back of the last car. Paleto's people are middle-income commuters, Sandy's are rural. Not yet seen in game.
 - **27 December 2026. 2.6.0.** People wait on the platforms, matched to the area. They do not walk on or off yet. Not yet seen in game.
 - **27 December 2026. 2.5.0.** NPC riders match the area their train came from: 195 of the game's own people in nine areas, with rare ones now and then. Trains no longer stop at Market Square. Not yet seen in game.

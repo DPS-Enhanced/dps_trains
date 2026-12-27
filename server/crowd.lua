@@ -1,8 +1,78 @@
--- Which people ride a train (DPS Enhanced, 2026-12-27).
+-- Who rides the trains and who waits on the platforms (DPS Enhanced, 2026-12-27).
 --
--- When a train appears, the server decides once where its riders come from (the area of the last
--- station it left) and a number for the dice. Both sit on the engine as the state `trainCrowd`, so
--- every player's game picks the same people. A new number each time, so the crowd changes.
+-- The server picks every person by name, so all players see the same people and nobody is there
+-- twice: the game's people are split into a half for the trains and a half for the platforms, two
+-- trains never carry the same person, and neither do two platforms close to each other.
+
+local CROWDS = lib.require 'data.crowds'
+
+local SEATS   = 16      -- people picked for one train; client/ridertools.lua seats up to that many
+local WAITING = 7       -- people picked for one platform
+local CLOSE   = 400.0   -- metres: platforms this near each other share nobody
+local UNSEEN  = 250.0   -- metres: a crowd changes only when no player is this near
+
+-- ============================================
+-- The two halves
+-- ============================================
+local half = {}         -- [model] = 'train' or 'platform'
+
+local function shuffled(list)
+    local out = {}
+    for i, v in ipairs(list) do out[i] = v end
+    for i = #out, 2, -1 do
+        local j = math.random(i)
+        out[i], out[j] = out[j], out[i]
+    end
+    return out
+end
+
+-- Every list is split evenly, the women and the men each on their own.
+local function split(list)
+    local n = { train = 0, platform = 0 }
+    for _, model in ipairs(list) do
+        if half[model] then n[half[model]] = n[half[model]] + 1 end
+    end
+    for _, model in ipairs(shuffled(list)) do
+        if not half[model] then
+            local to = n.train == n.platform and (math.random(2) == 1 and 'train' or 'platform')
+                or n.train < n.platform and 'train' or 'platform'
+            half[model], n[to] = to, n[to] + 1
+        end
+    end
+end
+
+for _, people in pairs(CROWDS.areas) do split(people.women) split(people.men) end
+for _, people in ipairs({ CROWDS.anywhere, CROWDS.rare }) do split(people.women) split(people.men) end
+
+local function anyoneFrom(people, side, met)
+    local first = math.random(2) == 1
+    for _, list in ipairs({ first and people.women or people.men, first and people.men or people.women }) do
+        for _, model in ipairs(shuffled(list)) do
+            if half[model] == side and not met[model] then return model end
+        end
+    end
+end
+
+-- `count` different people for an area, none of them in `met`.
+local function pick(area, side, count, met)
+    local out = {}
+    for n = 1, count do
+        local own = CROWDS.areas[area] or CROWDS.anywhere
+        local model = math.random(CROWDS.rareOneIn) == 1 and anyoneFrom(CROWDS.rare, side, met)
+        if not model and math.random(100) <= CROWDS.localShare then model = anyoneFrom(own, side, met) end
+        model = model or anyoneFrom(CROWDS.anywhere, side, met) or anyoneFrom(own, side, met)
+        if not model then
+            for _, people in pairs(CROWDS.areas) do
+                model = anyoneFrom(people, side, met)
+                if model then break end
+            end
+        end
+        if not model then break end
+        met[model] = true
+        out[n] = model
+    end
+    return out
+end
 
 local function areaOfStation(coords)
     local best, bestDist = 'city', math.huge
@@ -13,7 +83,15 @@ local function areaOfStation(coords)
     return best
 end
 
-function CrowdFor(track, node)
+-- ============================================
+-- The trains
+-- ============================================
+local aboard = {}       -- [train id] = its people
+
+AddEventHandler('Ehbw-Trains:deletedTrainEntity', function(id) aboard[id] = nil end)
+
+-- The riders come from the area of the last station the train left.
+function CrowdFor(id, track, node)
     local stations = track:hasStationInformation() and track:getStationInformation() or {}
     local passed, last      -- the last stop behind the train, and the last one on the loop
     for _, station in pairs(stations) do
@@ -23,15 +101,26 @@ function CrowdFor(track, node)
         end
     end
     local from = passed or last
-    return { area = from and areaOfStation(from.coords) or 'city', seed = math.random(1, 0x7FFFFFFF) }
+    local met = {}
+    for other, people in pairs(aboard) do
+        if other ~= id then
+            for _, model in ipairs(people) do met[model] = true end
+        end
+    end
+    aboard[id] = pick(from and areaOfStation(from.coords) or 'city', 'train', SEATS, met)
+    return { seed = math.random(1, 0x3FFFFFFF), people = aboard[id] }
 end
 
 -- ============================================
--- The people on the platforms (client/platforms.lua)
+-- The platforms (client/platforms.lua)
 -- ============================================
 -- For every stop: spots to stand, beside the part of the platform where the cars come to stand.
 -- The train's nose halts at the stop's node, so the spots run back from there.
 local platforms = {}
+
+-- Sandy Shores has no platform in the game's own ground beside the track, so nobody waits there
+-- until its platform is measured.
+local NOT_MEASURED = { ['0:4153'] = true }
 
 local ROW   = 4.0       -- metres between spots along the track
 local RANGE = { metro = { 6.0, 50.0 }, country = { 14.0, 78.0 } }
@@ -68,11 +157,12 @@ end
 function AddPlatforms(trackIndex, track)
     if not track:hasStationInformation() then return end
     for _, station in pairs(track:getStationInformation()) do
-        if station.node then
+        local key = station.node and trackIndex .. ':' .. station.node
+        if key and not NOT_MEASURED[key] then
             local spots = spotsBeside(track, station.node, station.side or 1, trackIndex == 0 and RANGE.country or RANGE.metro)
             local mid = spots[#spots // 2 + 1]
             if mid then
-                platforms[#platforms + 1] = { key = trackIndex .. ':' .. station.node, area = areaOfStation(station.coords),
+                platforms[#platforms + 1] = { key = key, area = areaOfStation(station.coords),
                     centre = vec3(mid.x, mid.y, mid.z + 1.0), below = trackIndex == 3, spots = spots }
             end
         end
@@ -81,23 +171,34 @@ end
 
 lib.callback.register('dps_trains:platforms', function() return platforms end)
 
--- The crowd on a platform changes only while nobody is there to see it.
-local UNSEEN = 250.0    -- metres
+-- New people on every platform nobody is near. Returns true when any changed.
+function RefreshPlatforms(crowds, where)
+    local changed = false
+    for _, stop in ipairs(platforms) do
+        local seen = false
+        for i = 1, #where do
+            if #(where[i] - stop.centre) < UNSEEN then seen = true break end
+        end
+        if not seen or not crowds[stop.key] then
+            local met = {}
+            for _, other in ipairs(platforms) do
+                if other ~= stop and crowds[other.key] and #(other.centre - stop.centre) < CLOSE then
+                    for _, model in ipairs(crowds[other.key].people) do met[model] = true end
+                end
+            end
+            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING, met) }
+            changed = true
+        end
+    end
+    return changed
+end
+
 CreateThread(function()
     while true do
         local where = {}
         for _, player in ipairs(GetPlayers()) do where[#where + 1] = GetEntityCoords(GetPlayerPed(player)) end
-        local seeds, changed = GlobalState.platformCrowd or {}, false
-        for _, stop in ipairs(platforms) do
-            local seen = false
-            for i = 1, #where do
-                if #(where[i] - stop.centre) < UNSEEN then seen = true break end
-            end
-            if not seen or not seeds[stop.key] then
-                seeds[stop.key], changed = math.random(1, 0x7FFFFFFF), true
-            end
-        end
-        if changed then GlobalState.platformCrowd = seeds end
+        local crowds = GlobalState.platformCrowd or {}
+        if RefreshPlatforms(crowds, where) then GlobalState.platformCrowd = crowds end
         Wait(#platforms > 0 and 300000 or 2000)
     end
 end)
