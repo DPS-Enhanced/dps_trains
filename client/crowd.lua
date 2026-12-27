@@ -94,6 +94,7 @@ end
 
 function RemovePerson(ped)
     PutAway(ped)
+    if GetResourceState('dps_npc') == 'started' then exports.dps_npc:Rest(ped) end
     if DoesEntityExist(ped) then DeleteEntity(ped) end
 end
 

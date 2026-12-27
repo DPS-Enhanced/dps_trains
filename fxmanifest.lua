@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.8.1'
+version '2.9.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -13,7 +13,8 @@ dependencies
 {
     '/server:10188',
     '/onesync',
-    'ox_lib'
+    'ox_lib',
+    'dps_npc'
 }
 
 shared_script '@ox_lib/init.lua'
