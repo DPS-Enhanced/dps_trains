@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.4.0'
+version '2.5.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -39,6 +39,7 @@ files {
     'config.lua',
     'client/bridge/*.lua',
     'data/trains.lua',
+    'data/crowds.lua',
     "locales/*.json",
     'web/transit/index.html',
     'web/transit/icon.svg',
@@ -48,6 +49,7 @@ files {
 server_scripts
 {
     'server/CTracks.lua',
+    'server/crowd.lua',  -- DPS 2026-12-27: which area's people ride a train; before CTrain
     'server/CTrain.lua',
     'server/main.lua',
     'server/parser/tracks.lua',

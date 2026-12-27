@@ -4,7 +4,6 @@ local STATIONS = {
     { name = 'Paleto Bay',        coords = vec3(111.85, 6317.60, 30.69) },
     -- stop deleted 2026-09-29: { name = 'Downtown',          coords = vec3(669.27, -1104.79, 22.74) },
     { name = 'Downtown LS',       coords = vec3(707.66, -571.31, 26.30) },
-    { name = 'Market Square',     coords = vec3(553.82, -1441.37, 21.78) },
     { name = 'Sandy Shores',      coords = vec3(1870.67, 3544.59, 37.67) },
     { name = 'Strawberry',        coords = vec3(243.68, -1198.62, 37.05), metro = true },
     { name = 'Puerto Del Sol',    coords = vec3(-549.43, -1290.78, 24.91), metro = true },

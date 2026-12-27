@@ -578,6 +578,7 @@ function Train:RegisterEntity(source, trainNetId, carriagesNetIds, npc, reported
     end
 
     state:set("e_trn", self.id, true)
+    state:set("trainCrowd", CrowdFor(self.track, self.currentNode or 0), true)
 
     if self.type == "metro" then
         state:set("e_mto", true, true)

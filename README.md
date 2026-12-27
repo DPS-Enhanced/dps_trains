@@ -80,6 +80,12 @@ tracking that everything here is built on. This is the Enhanced build of
   `/seatmark` (prints the car model and your offset to the server console) and
   `/traindoors` (door parts per car; add `0`, `1` or `2` to open the doors,
   `off` to close them). Do not run `dps-traintools` as well.
+- **The riders match the area** (2.5.0, `data/crowds.lua`). Each station has an
+  `area` in `shared/stations.lua`: farmers and hikers from Paleto, desert people
+  from Sandy, office workers downtown, and so on for the metro. About one rider in ten is
+  a rare one. The server decides once per train where its riders come from and
+  who they are (`server/crowd.lua`), so every player sees the same people, and
+  the crowd changes each time a train appears. Not yet seen in game.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -280,16 +286,16 @@ These are the stops on the big loop for trains that stop there, which is the
 passenger trains. Node numbers are from `data/tracks-0.lua`.
 
 ```
- 659  Paleto Bay                  2792  Market Square (northbound only)
-2357  Downtown LS (Southbound)    2925  Downtown LS (Northbound)
-4153  Sandy Shores
+ 659  Paleto Bay                  2925  Downtown LS (Northbound)
+2357  Downtown LS (Southbound)    4153  Sandy Shores
 ```
 
 Downtown LS appears twice because the line calls at it **in both
 directions**. It is the same station, not a duplicate. Quarry (nodes 1464 and
 3891), Power Plant (1701) and Port Depot (2667) were dropped on 2 November 2026:
-their lines are commented out in `data/tracks-0.lua`. Downtown LS and
-Market Square were added on 29 September 2026. The two older Downtown passes
+their lines are commented out in `data/tracks-0.lua`. Downtown LS was
+added on 29 September 2026; Market Square, added the same day, was removed on
+27 December 2026. The two older Downtown passes
 (nodes 2434 and 2865, named Davis Interchange on the arrival board) were
 removed the same day and are skipped the same way as Wind Farm.
 
@@ -458,6 +464,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.5.0.** NPC riders match the area their train came from: 195 of the game's own people in nine areas, with rare ones now and then. Trains no longer stop at Market Square. Not yet seen in game.
 - **27 December 2026. 2.4.0.** Every player sees the same train. The doors between cars open in everybody's game when any player walks up to them. The NPC riders are the same people in the same seats for everyone, on every train. Not yet seen in game by two players.
 - **27 December 2026. 2.3.3.** Standing up on the moving bullet train no longer drops you through the floor. Not yet seen in game.
 - **27 December 2026. 2.3.2.** Passenger trains no longer stop at Lumber Mill. It is off the map, the arrivals board and the announcements too.
