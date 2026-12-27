@@ -57,12 +57,12 @@ local FREIGHT_SEATS = {
 -- client/bullet.lua), or nil for any other car.
 local function coachSeatsFor(carriage)
     local model = GetEntityArchetypeName(carriage) or ''
-    local bullet = BulletCoaches[model]
+    local bullet = BulletCoaches[GetEntityModel(carriage)]
     return bullet and bullet.seats or config.metro.coachSeats[model]
 end
 
 local function sitDown(ped, carriage, off)
-    local bullet = BulletCoaches[GetEntityArchetypeName(carriage) or '']
+    local bullet = BulletCoaches[GetEntityModel(carriage)]
     local dict, clip = bullet and bullet.dict or SIT_DICT, bullet and bullet.clip or SIT_ANIM
     AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
     lib.requestAnimDict(dict, 3000)
@@ -96,7 +96,7 @@ local function seatOffsetFor(carriage, taken)
             n = n % #coach + 1
         end
         -- the window seat of a pair fills first
-        local bullet = BulletCoaches[GetEntityArchetypeName(carriage) or '']
+        local bullet = BulletCoaches[GetEntityModel(carriage)]
         local window = bullet and bullet.window[n]
         if window and not used[window] then n = window end
         if taken then taken[n] = true end
@@ -337,7 +337,7 @@ local function dressTrain(engine)
                 Wait(50)
             end
         end
-    elseif headModel == 'streak42' or headModel == 'prompt_bt_head' then
+    elseif headModel == 'streak42' or GetEntityModel(engine) == `prompt_bt_head` then
         for _, c in ipairs(cars) do
             if c ~= engine and coachSeatsFor(c) then
                 local taken = {}

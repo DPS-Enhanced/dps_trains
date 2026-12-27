@@ -120,7 +120,7 @@ end
 
 -- The free seat you are looking at, or nil. An aisle seat counts once its window seat is taken.
 local function seatInView(car)
-    local coach = BulletCoaches[GetEntityArchetypeName(car) or '']
+    local coach = BulletCoaches[GetEntityModel(car)]
     local engine, index = BulletCarPlace(car)
     if not coach or not engine then return nil end
     local me = GetEntityCoords(PlayerPedId())
@@ -289,7 +289,7 @@ CreateThread(function()
         for _, player in ipairs(GetActivePlayers()) do
             local ped = GetPlayerPed(player)
             local car = ped ~= 0 and IsEntityAttached(ped) and GetEntityAttachedTo(ped) or 0
-            if car ~= 0 and BulletCoaches[GetEntityArchetypeName(car) or ''] then
+            if car ~= 0 and BulletCoaches[GetEntityModel(car)] then
                 clearOldRoom(ped)
                 -- no NPC in a seat a player has taken
                 local engine, index = BulletCarPlace(car)
