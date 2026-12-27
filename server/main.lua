@@ -1097,7 +1097,6 @@ local STATION_NAMES = {
         [2667] = 'Port Depot',
         [2865] = 'Davis Interchange (Northbound)',   -- ~400m to the metro's Davis platform
         [2357] = 'Downtown LS (Southbound)', [2925] = 'Downtown LS (Northbound)',   -- new stops, Damon 2026-09-29
-        [2792] = 'Market Square',   -- northbound only, Damon 2026-09-29
         [3891] = 'Quarry (Northbound)',
         [4153] = 'Sandy Shores',
     },

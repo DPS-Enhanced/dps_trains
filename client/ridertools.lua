@@ -11,6 +11,7 @@
 -- /blippreview left out (not a train tool).
 
 local config = require "config"
+local CROWDS = require "data.crowds"
 
 local seated = nil   -- { carriage = ent } while attach-seated
 local promptShown = nil
@@ -306,12 +307,6 @@ local RIDERS = {
     minPerCar = 2,
     maxPerCar = 4,
     stowawayChance = 10,      -- % chance a freight train carries one
-    models = {
-        'a_m_m_business_01', 'a_f_y_business_02', 'a_m_y_vinewood_01',
-        'a_f_y_tourist_01', 'a_m_m_skater_01', 'a_f_m_bodybuild_01',
-        'a_m_y_stbla_02', 'a_f_y_hipster_02', 'a_m_m_farmer_01',
-        'a_m_y_genstreet_01',
-    },
 }
 local dressedTrains = {}   -- [engine] = { peds = {...}, members = {...} }
 local carriageOwner = {}   -- [carriage] = engine, so a train is dressed once
@@ -334,8 +329,24 @@ local function dressRider(ped, roll)
     ClearAllPedProps(ped)
 end
 
-local function spawnRider(carriage, off, roll)
-    local hash = lib.requestModel(RIDERS.models[roll(#RIDERS.models)], 3000)
+-- Who sits here: mostly people from the train's own area, some from anywhere, now and then a rare
+-- one. As many women as men, and nobody twice on one train while there is a choice.
+local function pickPerson(area, met, roll)
+    local model
+    for _ = 1, 6 do
+        local list = roll(CROWDS.rareOneIn) == 1 and CROWDS.rare
+            or roll(100) <= CROWDS.localShare and CROWDS.areas[area] or CROWDS.anywhere
+        local people = roll(2) == 1 and list.women or list.men
+        model = people[roll(#people)]
+        if not met[model] then break end
+    end
+    met[model] = true
+    return model
+end
+
+local function spawnRider(carriage, off, roll, crowd)
+    local model = pickPerson(crowd.area, crowd.met, roll)
+    local hash = lib.requestModel(model, 3000)
     if not hash then return nil end
     local pos = GetEntityCoords(carriage)
     local ped = CreatePed(4, hash, pos.x, pos.y, pos.z + 1.0, 0.0, false, false)  -- local ped
@@ -349,6 +360,9 @@ local function spawnRider(carriage, off, roll)
 end
 
 local function dressTrain(engine)
+    local from = Entity(engine).state.trainCrowd
+    if not from then return end     -- not told yet who rides; tried again in five seconds
+    local crowd = { area = from.area, met = {} }
     local entry = { peds = {}, members = { engine } }
     dressedTrains[engine] = entry
     carriageOwner[engine] = engine
@@ -360,15 +374,15 @@ local function dressTrain(engine)
         entry.members[#entry.members + 1] = c
         carriageOwner[c] = engine
     end
-    -- The train's network number is the same in every player's game. Each car and each rider has
-    -- dice of its own, so one that fails to load here does not change the others.
-    local train = NetworkGetEntityIsNetworked(engine) and NetworkGetNetworkIdFromEntity(engine) or 0
+    -- The number from the server (server/crowd.lua) is the same in every player's game. Each car and
+    -- each rider has dice of its own, so one that fails to load here does not change the others.
+    local train = from.seed
     local headModel = GetEntityArchetypeName(engine) or ''
     if headModel == 'metrotrain' then
         for at, c in ipairs(cars) do
             for i = 1, sharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
                 local roll = sharedDice(train, at, i)
-                local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll)
+                local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, crowd)
                 if ped then entry.peds[#entry.peds + 1] = ped end
                 Wait(50)
             end
@@ -381,7 +395,7 @@ local function dressTrain(engine)
                 for i = 1, sharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
                     local roll = sharedDice(train, at, i)
                     local off, n = seatOffsetFor(c, taken, roll)
-                    local ped = spawnRider(c, off, roll)
+                    local ped = spawnRider(c, off, roll, crowd)
                     if ped then
                         entry.peds[#entry.peds + 1] = ped
                         taken[n] = ped
@@ -393,7 +407,7 @@ local function dressTrain(engine)
     elseif headModel == 'freight' and #cars > 1 and sharedDice(train, 0)(100) <= RIDERS.stowawayChance then
         local c = cars[#cars]
         local roll = sharedDice(train, #cars, 1)
-        local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll)
+        local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, crowd)
         if ped then entry.peds[#entry.peds + 1] = ped end
     end
 end
