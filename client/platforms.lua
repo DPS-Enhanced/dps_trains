@@ -47,6 +47,65 @@ local function lookAtSpots(stop)
     return floors, count
 end
 
+-- From far off the game has only the rough ground, so a person would hang in the air or drop
+-- through it: they are held still there, and set down again when the floor turns out to be
+-- elsewhere. Near you nobody is held. Someone who is bumped walks back to their own spot, so
+-- everybody keeps seeing them in the same place.
+local LOOSE, HELD = 45.0, 60.0      -- metres from you: let go inside the first, held beyond the second
+
+local function lookAfter(stop, people, here)
+    local moved, most, told = 0, 0.0, false
+    while here() do
+        Wait(1000)
+        local me = GetEntityCoords(PlayerPedId())
+        for _, p in ipairs(people) do
+            local s, ped = stop.spots[p.spot], p.ped
+            if DoesEntityExist(ped) then
+                local spot = vec3(s.x, s.y, p.floor + 1.0)
+                local far = #(me - spot)
+                if p.loose and far > HELD then
+                    p.loose, p.back = false, false
+                    FreezeEntityPosition(ped, true)
+                    SetEntityCoordsNoOffset(ped, spot.x, spot.y, spot.z, false, false, false)
+                    SetEntityHeading(ped, p.heading)
+                    TaskStartScenarioInPlace(ped, p.doing, 0, true)
+                elseif not p.loose then
+                    local hit, at = probe(s.x, s.y, p.floor + 0.9, s.x, s.y, p.floor - 1.5)
+                    local off = hit and math.abs(at.z - p.floor) or 0.0
+                    if off > 0.02 then
+                        p.floor, moved, most = at.z, moved + 1, math.max(most, off)
+                        SetEntityCoordsNoOffset(ped, s.x, s.y, at.z + 1.0, false, false, false)
+                    elseif hit and far < LOOSE then
+                        p.loose = true
+                        FreezeEntityPosition(ped, false)
+                    end
+                else
+                    local away = #(GetEntityCoords(ped) - spot)
+                    if away > 3.0 then
+                        -- fell or was pushed right off the platform
+                        p.back = false
+                        SetEntityCoordsNoOffset(ped, spot.x, spot.y, spot.z, false, false, false)
+                        SetEntityHeading(ped, p.heading)
+                        TaskStartScenarioInPlace(ped, p.doing, 0, true)
+                    elseif p.back and (away < 0.4 or GetGameTimer() > p.back) then
+                        p.back = false
+                        SetEntityHeading(ped, p.heading)
+                        TaskStartScenarioInPlace(ped, p.doing, 0, true)
+                    elseif not p.back and away > 0.8 then
+                        p.back = GetGameTimer() + 8000
+                        ClearPedTasks(ped)
+                        TaskGoStraightToCoord(ped, spot.x, spot.y, spot.z, 1.0, 8000, p.heading, 0.2)
+                    end
+                end
+            end
+        end
+        if not told and #(me - stop.centre) < 35.0 then
+            told = true
+            lib.print.info(('platform %s: floor put right %d times, most %.2f m'):format(stop.key, moved, most))
+        end
+    end
+end
+
 local function takeAway(key)
     for _, ped in ipairs(standing[key] or {}) do
         if DoesEntityExist(ped) then DeleteEntity(ped) end
@@ -80,6 +139,7 @@ local function putThere(stop, point)
     end
 
     local want, met, n = roll(PEOPLE[1], PEOPLE[2]), {}, 0
+    local people = {}
     for _, i in ipairs(order) do
         if n >= want or not here() then break end
         if floors[i] then
@@ -87,16 +147,22 @@ local function putThere(stop, point)
             local own = SharedDice(seed, i)
             local s = stop.spots[i]
             local hash = lib.requestModel(PickPerson(stop.area, met, own), 3000)
-            local ped = hash and here() and CreatePed(4, hash, s.x, s.y, floors[i] + 1.0, (s.w + own(-35, 35)) % 360.0, false, false) or 0
+            local heading = (s.w + own(-35, 35)) % 360.0
+            local ped = hash and here() and CreatePed(4, hash, s.x, s.y, floors[i] + 1.0, heading, false, false) or 0
             if hash then SetModelAsNoLongerNeeded(hash) end
             if DoesEntityExist(ped) then
                 peds[#peds + 1] = ped
                 DressPerson(ped, own)
                 SetEntityInvincible(ped, true)
                 SetBlockingOfNonTemporaryEvents(ped, true)
-                TaskStartScenarioInPlace(ped, WAITING[own(#WAITING)], 0, true)
+                local doing = WAITING[own(#WAITING)]
+                TaskStartScenarioInPlace(ped, doing, 0, true)
                 Wait(300)       -- on their feet and in the right room first
-                if DoesEntityExist(ped) then FreezeEntityPosition(ped, true) end
+                if DoesEntityExist(ped) then
+                    FreezeEntityPosition(ped, true)
+                    SetEntityCoordsNoOffset(ped, s.x, s.y, floors[i] + 1.0, false, false, false)
+                    people[#people + 1] = { ped = ped, spot = i, floor = floors[i], heading = heading, doing = doing }
+                end
             end
         end
     end
@@ -105,6 +171,7 @@ local function putThere(stop, point)
         return
     end
     lib.print.info(('platform %s (%s): %d people, %d of %d spots usable'):format(stop.key, stop.area, #peds, count, #stop.spots))
+    lookAfter(stop, people, here)
 end
 
 CreateThread(function()

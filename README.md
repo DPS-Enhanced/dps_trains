@@ -81,8 +81,8 @@ tracking that everything here is built on. This is the Enhanced build of
   `/traindoors` (door parts per car; add `0`, `1` or `2` to open the doors,
   `off` to close them). Do not run `dps-traintools` as well.
 - **The riders match the area** (2.5.0, `data/crowds.lua`). Each station has an
-  `area` in `shared/stations.lua`: farmers and hikers from Paleto, desert people
-  from Sandy, office workers downtown, and so on for the metro. About one rider in ten is
+  `area` in `shared/stations.lua`: commuters from Paleto Bay, country and desert
+  people from Sandy, office workers downtown, and so on for the metro. About one rider in ten is
   a rare one. The server decides once per train where its riders come from and
   who they are (`server/crowd.lua`), so every player sees the same people, and
   the crowd changes each time a train appears. Not yet seen in game.
@@ -469,6 +469,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.6.1.** Platform people are set down on the real floor as you come near; some floated at Paleto Bay. Near you they are not held still, and walk back to their spot when bumped. The doors between cars open again on a moving train (broken since 2.4.0). Nobody can run out through the ramp at the back of the last car. Paleto's people are middle-income commuters, Sandy's are rural. Not yet seen in game.
 - **27 December 2026. 2.6.0.** People wait on the platforms, matched to the area. They do not walk on or off yet. Not yet seen in game.
 - **27 December 2026. 2.5.0.** NPC riders match the area their train came from: 195 of the game's own people in nine areas, with rare ones now and then. Trains no longer stop at Market Square. Not yet seen in game.
 - **27 December 2026. 2.4.0.** Every player sees the same train. The doors between cars open in everybody's game when any player walks up to them. The NPC riders are the same people in the same seats for everyone, on every train. Not yet seen in game by two players.

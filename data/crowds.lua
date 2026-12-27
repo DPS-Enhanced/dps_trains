@@ -7,17 +7,22 @@ return {
     localShare = 70,    -- % of the others from the train's own area; the rest from `anywhere`
 
     areas = {
+        -- a middle-income town, many of them commuting to the city
         paleto = {
-            women = { 'a_f_y_hiker_01', 'a_f_m_salton_01', 'a_f_o_salton_01', 'a_f_m_fatwhite_01', 'a_f_y_hippie_01',
-                'a_f_y_runner_01', 'a_f_m_genstreet_01', 'a_f_o_indian_01', 's_f_m_retailstaff_01', 'a_f_o_genstreet_01' },
-            men = { 'a_m_m_farmer_01', 'a_m_m_hillbilly_01', 'a_m_m_hillbilly_02', 'a_m_y_hiker_01', 'a_m_m_mexcntry_01',
-                'a_m_o_genstreet_01', 's_m_m_trucker_01', 'a_m_m_genfat_02', 's_m_m_fieldworker_01', 'a_m_m_afriamer_01', 'a_m_y_dhill_01' },
+            women = { 'a_f_y_business_01', 'a_f_y_business_04', 'a_f_m_business_02', 'a_f_m_genstreet_01', 'a_f_y_smartcaspat_01',
+                's_f_y_scrubs_01', 'a_f_o_genstreet_01', 'a_f_m_downtown_01', 'a_f_y_indian_01', 'a_f_m_ktown_02', 'a_f_m_soucent_02',
+                's_f_y_shop_mid', 's_f_m_retailstaff_01', 'a_f_y_hiker_01' },
+            men = { 'a_m_m_business_01', 'a_m_y_business_01', 'a_m_y_business_02', 'a_m_y_busicas_01', 'a_m_y_smartcaspat_01', 'a_m_y_genstreet_01',
+                'a_m_m_genfat_01', 'a_m_o_genstreet_01', 'a_m_m_indian_01', 'a_m_m_afriamer_01', 'a_m_y_latino_01', 'a_m_m_ktown_01',
+                's_m_m_postal_01', 's_m_m_lathandy_01', 'a_m_y_hiker_01' },
         },
+        -- rural
         sandy = {
-            women = { 'a_f_m_salton_01', 'a_f_o_salton_01', 'a_f_y_rurmeth_01', 's_f_y_migrant_01', 'a_f_m_genbiker_01',
-                'a_f_m_fatbla_01', 'a_f_y_hippie_01', 'a_f_m_eastsa_01', 's_f_m_warehouse_01' },
+            women = { 'a_f_m_salton_01', 'a_f_o_salton_01', 'a_f_y_rurmeth_01', 's_f_y_migrant_01', 'a_f_m_genbiker_01', 'a_f_m_fatwhite_01',
+                'a_f_m_fatbla_01', 'a_f_y_hippie_01', 'a_f_m_eastsa_01', 's_f_m_warehouse_01', 'a_f_o_indian_01' },
             men = { 'a_m_m_salton_01', 'a_m_m_salton_02', 'a_m_m_salton_03', 'a_m_m_salton_04', 'a_m_o_salton_01', 'a_m_y_salton_01',
-                's_m_m_migrant_01', 'a_m_m_mexlabor_01', 'a_m_m_genbiker_01', 'a_m_m_rurmeth_01', 'a_m_y_motox_01', 'a_m_o_soucent_02' },
+                's_m_m_migrant_01', 'a_m_m_mexlabor_01', 'a_m_m_mexcntry_01', 'a_m_m_genbiker_01', 'a_m_m_rurmeth_01', 'a_m_y_motox_01',
+                'a_m_o_soucent_02', 'a_m_m_farmer_01', 'a_m_m_hillbilly_01', 'a_m_m_hillbilly_02', 's_m_m_trucker_01', 's_m_m_fieldworker_01' },
         },
         city = {
             women = { 'a_f_y_business_01', 'a_f_y_business_02', 'a_f_y_business_03', 'a_f_y_business_04', 'a_f_m_business_02',
