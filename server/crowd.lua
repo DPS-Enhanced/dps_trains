@@ -55,12 +55,18 @@ end
 -- ============================================
 -- The time of day
 -- ============================================
--- The hour every player sees. Nothing on the server sets the time, so the game follows its online
--- clock: two real seconds are one minute.
-local function hourNow() return os.time() // 120 % 24 end
+-- The time every player sees, in minutes. Nothing on the server sets it: the game's clock starts at
+-- 7:00 when the server does, and two real seconds are one minute.
+local function minutesNow() return (7 * 60 + GetGameTimer() // 2000) % 1440 end
 
+local said
 local function timeOfDay()
-    local hour = hourNow()
+    local minutes = minutesNow()
+    local hour = minutes // 60
+    if said ~= hour then
+        said = hour
+        lib.print.info(('crowds: game clock %02d:%02d'):format(hour, minutes % 60))
+    end
     for _, t in ipairs(CROWDS.times) do
         if t.from < t.till and hour >= t.from and hour < t.till or t.from > t.till and (hour >= t.from or hour < t.till) then return t end
     end

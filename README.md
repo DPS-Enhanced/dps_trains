@@ -475,6 +475,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.9.1.** The crowds follow the clock players see. It starts at 7:00 with every server start; the night crowd came by day before.
 - **27 December 2026. 2.9.0.** Nobody holds one pose any more. Everybody at a station has a role (commuter, tired worker, tourist, hustler, clerk, guard) and does small things once: looks down the track, checks the time, reads a message and puts the phone away, rubs an eye. Two people who talk take turns. The behaviour is in [dps_npc](https://github.com/DPS-Enhanced/dps_npc) 0.2.0, which is now needed. Not yet seen in game.
 - **27 December 2026. 2.8.1.** Standing people keep their legs straight in every pose, and the guard outside Sandy Shores station can be seen.
 - **27 December 2026. 2.8.0.** Crowds follow the time of day, at every stop and on every train: busy by day, about half as many from 19:00, and one to three rough types from 23:00 to 6:00. The hours and numbers are in `data/crowds.lua`. Staff stay all night. Not yet seen in game.
