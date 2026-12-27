@@ -51,8 +51,9 @@ tracking that everything here is built on. This is the Enhanced build of
   `[E] Stand up` puts you back in the aisle. The window seat of a pair fills
   first. A seat holds one player (`server/bulletseats.lua`), and an NPC rider
   makes way for a player. The moves are the game's own chair animations.
-  Walking and the doors were seen in game on 27 December 2026; the sitting part
-  is not yet seen in game.
+  Walking, the doors and sitting down were seen in game on 27 December 2026. A
+  rider who stands up is watched for a second and a half and caught if the floor
+  does not hold (2.3.3, not yet seen in game).
 - **Trains keep their distance on the big loop** (2.2.0). Passenger trains wait
   longer at a station when the train ahead is close. The freight has no stops, so
   it drops its speed, down to half, until its gap is right. Any train eases off
@@ -457,6 +458,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.3.3.** Standing up on the moving bullet train no longer drops you through the floor. Not yet seen in game.
 - **27 December 2026. 2.3.2.** Passenger trains no longer stop at Lumber Mill. It is off the map, the arrivals board and the announcements too.
 - **27 December 2026. 2.3.1.** The bullet train's last car has its back wall, the loading ramp. Doors open on both sides at Paleto Bay. The seats know each car by its model number, not its name, because `[E] Sit` did not work in game. Not yet seen in game.
 - **27 December 2026. 2.3.0.** On the bullet train you walk on, pick a seat, sit down and stand up again, and walk off. `[E] Board Train` is gone there. Riders no longer vanish when the train leaves a station that has an inside. The metro is unchanged. Not yet seen in game.
