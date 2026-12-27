@@ -17,7 +17,9 @@ local PAIRS    = 45             -- % chance somebody stands talking with the nex
 
 local WORLD, THINGS = 1, 16     -- what a probe can hit: the map, props
 
--- What a person does while waiting. `scenario` brings its own phone, cup or cigarette.
+-- What a person does while waiting. `scenario` brings its own phone, cup or cigarette. A clip is only
+-- for the upper body, over legs that stand: some of them come from people who sat.
+local UPPER_BODY = 49
 local DOES = {
     { scenario = 'WORLD_HUMAN_STAND_MOBILE' },
     { scenario = 'WORLD_HUMAN_STAND_MOBILE' },
@@ -118,7 +120,7 @@ local function start(p, what)
         TaskStartScenarioInPlace(p.ped, what.scenario, 0, true)
     elseif lib.requestAnimDict(what.dict, 2000) and DoesEntityExist(p.ped) then
         ClearPedTasks(p.ped)
-        TaskPlayAnim(p.ped, what.dict, what.clip, 3.0, -3.0, -1, 1, 0.0, false, false, false)
+        TaskPlayAnim(p.ped, what.dict, what.clip, 3.0, -3.0, -1, UPPER_BODY, 0.0, false, false, false)
         RemoveAnimDict(what.dict)
     end
 end
@@ -332,11 +334,11 @@ local function seatInside(stop, s)
     return ped
 end
 
--- Staff: on their feet at the first of their places with room to stand.
+-- Staff: on their feet at the first of their places with room to stand. `where`: their room, nil outside.
 local function staffInside(stop, s)
     for n, at in ipairs(s.places) do
-        local building = GetInteriorAtCoords(at.x, at.y, at.z + 1.0)
-        if building == 0 or not IsInteriorReady(building) or not floorAt(at.x, at.y, at.z, at.z) then return nil end
+        local building = s.where and GetInteriorAtCoords(at.x, at.y, at.z + 1.0)
+        if building and (building == 0 or not IsInteriorReady(building)) or not floorAt(at.x, at.y, at.z, at.z) then return nil end
         if hasRoom(at.x, at.y, at.z) or n == #s.places then
             local ped = makeHeld(s, at.x, at.y, at.z + 1.0, at.w, s.where)
             if ped then
@@ -360,7 +362,7 @@ local function staffMoves(s, turn)
     local does = s.does[SharedDice(seed, turn)(#s.does)]
     if not DoesAnimDictExist(does[1]) then does = CLERK_DOES[3] end
     if lib.requestAnimDict(does[1], 3000) and DoesEntityExist(ped) then
-        TaskPlayAnim(ped, does[1], does[2], 2.0, 2.0, -1, 1, 0.0, false, false, false)
+        TaskPlayAnim(ped, does[1], does[2], 2.0, 2.0, -1, UPPER_BODY, 0.0, false, false, false)
         s.dict, s.anim = does[1], does[2]
         RemoveAnimDict(does[1])
     end
@@ -388,7 +390,7 @@ local function lookAfterSeats(stop, sitters, peds, here)
                 elseif not s.shown and far < SEAT_IN and s.dict and IsEntityPlayingAnim(s.ped, s.dict, s.anim, 3) then
                     s.shown, s.turn = true, nil
                     ShowPerson(s.ped)
-                    if s.room then
+                    if s.room or s.stands then
                         lib.print.info(('platform %s: %s in view, room %d, you in room %d'):format(stop.key, s.model, GetRoomKeyFromEntity(s.ped), GetRoomKeyFromEntity(PlayerPedId())))
                     end
                 end
@@ -614,7 +616,7 @@ local function putThere(stop, point)
             does = CLERK_DOES, model = hall.clerk, seed = seed + 7 }
         models[#models + 1] = hall.clerk
         for n, guard in ipairs(hall.guards) do
-            sitters[#sitters + 1] = { make = staffInside, near = guard.at.xyz, places = { guard.at }, where = hall.room,
+            sitters[#sitters + 1] = { make = staffInside, near = guard.at.xyz, places = { guard.at }, where = not guard.outside and hall.room or nil,
                 does = GUARD_DOES, model = guard.model, seed = seed + 7 + n }
             models[#models + 1] = guard.model
         end

@@ -165,7 +165,7 @@ local MEASURED = {
             clerk = 's_m_m_lsmetro_01', clerkRoom = 'backroom_2',
             windows = { vec4(1897.76, 3575.57, 37.82, 299.8), vec4(1896.23, 3578.25, 37.82, 299.8), vec4(1899.30, 3572.89, 37.82, 299.8) },
             guards = {
-                { model = 's_m_m_security_01', at = vec4(1918.34, 3580.25, 37.82, 214.27) },
+                { model = 's_m_m_security_01', at = vec4(1918.34, 3580.25, 37.82, 214.27), outside = true },
                 { model = 's_m_m_armoured_02', at = vec4(1896.50, 3580.49, 37.82, 287.22) },
             },
         },
