@@ -195,15 +195,20 @@ local MEASURED = {
                 vec4(175.84, 6381.13, 30.59, 119.2), vec4(148.79, 6373.54, 30.59, 299.2), vec4(172.40, 6386.71, 30.59, 119.2), vec4(150.55, 6376.74, 30.59, 209.2), vec4(168.80, 6386.92, 30.59, 209.2) },
             -- customer service, in the round desk (Damon 2026-12-27); tickets come from the machines
             info = { model = 's_m_m_lsmetro_01', chair = vec4(162.70, 6373.91, 30.59, 109.2) },
+            -- one by the doors inside, one outside facing the platform
+            guards = {
+                { model = 's_m_m_security_01', at = vec4(169.59, 6369.39, 30.59, 29.2) },
+                { model = 's_m_m_armoured_02', at = vec4(171.11, 6365.43, 30.59, 209.2), outside = true },
+            },
             -- the way people walk: points, and which ones have a free line between them
             points = {
                 wsw = vec2(157.70, 6364.02), sw = vec2(160.95, 6365.83), w1 = vec2(163.03, 6366.99), s = vec2(166.78, 6369.09), s1 = vec2(170.19, 6370.99),
                 se = vec2(171.58, 6371.77), sf = vec2(175.51, 6373.96), e = vec2(168.61, 6377.09), f = vec2(172.54, 6379.29), wnw = vec2(151.56, 6375.03),
                 nw = vec2(154.81, 6376.84), n1 = vec2(156.89, 6378.00), n = vec2(160.64, 6380.09), n2 = vec2(164.05, 6381.99), ne = vec2(165.45, 6382.77),
-                nf = vec2(169.38, 6384.96), ds = vec2(168.27, 6367.75), dso = vec2(169.25, 6366.00), so = vec2(169.83, 6364.95),
+                nf = vec2(169.38, 6384.96),
             },
             links = { { 'wsw', 'sw' }, { 'sw', 'w1' }, { 'w1', 's' }, { 's', 's1' }, { 's1', 'se' }, { 'se', 'sf' }, { 'se', 'e' }, { 'e', 'ne' }, { 'sf', 'f' }, { 'f', 'nf' },
-                { 'wnw', 'nw' }, { 'nw', 'n1' }, { 'n1', 'n' }, { 'n', 'n2' }, { 'n2', 'ne' }, { 'ne', 'nf' }, { 's', 'ds' }, { 'ds', 'dso' }, { 'dso', 'so' } },
+                { 'wnw', 'nw' }, { 'nw', 'n1' }, { 'n1', 'n' }, { 'n', 'n2' }, { 'n2', 'ne' }, { 'ne', 'nf' } },
             -- where travellers wait, each with machines and a spot to read the board of their own
             homes = {
                 { point = 'w1', at = vec4(163.46, 6366.21, 30.59, 29.2), board = { point = 's', at = vec4(164.25, 6368.70, 30.59, 11.2) },
@@ -218,13 +223,6 @@ local MEASURED = {
                     tickets = { { point = 'e', at = vec4(169.19, 6378.00, 30.59, 299.2) }, { point = 'f', at = vec4(172.14, 6377.17, 30.59, 119.2) }, { point = 'f', at = vec4(169.98, 6381.05, 30.59, 119.2) } } },
             },
             walkers = {
-                { kind = 'guard', model = 's_m_m_security_01', stops = {
-                    { place = { point = 's', at = vec4(169.59, 6369.39, 30.59, 29.2) }, role = 'guard', from = 20000, to = 38000 },
-                    { place = { point = 'n', at = vec4(157.89, 6379.70, 30.59, 209.2) }, role = 'guard', from = 20000, to = 38000 },
-                    { place = { point = 'f', at = vec4(172.76, 6381.36, 30.59, 119.2) }, role = 'guard', from = 20000, to = 38000 },
-                    { place = { point = 'wsw', at = vec4(156.65, 6363.44, 30.59, 299.2) }, role = 'guard', from = 20000, to = 38000 },
-                    { place = { point = 'so', at = vec4(171.11, 6365.43, 30.59, 209.2) }, role = 'guard', from = 20000, to = 38000 },
-                } },
                 { kind = 'cleaner', model = 's_m_m_janitor', stops = {
                     { place = { point = 'f', at = vec4(173.58, 6380.09, 30.59, 119.2) }, role = 'cleaner', from = 12000, to = 20000 },
                     { place = { point = 'wsw', at = vec4(158.73, 6365.05, 30.59, 70.0) }, role = 'sweeper', from = 22000, to = 36000 },
@@ -323,6 +321,7 @@ function RefreshPlatforms(crowds, where, all)
             local met = {}
             -- nobody who waits looks like the staff
             for _, w in ipairs(stop.hall and stop.hall.walkers or {}) do met[w.model] = true end
+            for _, g in ipairs(stop.hall and stop.hall.guards or {}) do met[g.model] = true end
             for _, other in ipairs(platforms) do
                 if other ~= stop and crowds[other.key] and #(other.centre - stop.centre) < CLOSE then
                     for _, model in ipairs(crowds[other.key].people) do met[model] = true end

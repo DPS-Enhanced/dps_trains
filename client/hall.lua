@@ -1,5 +1,5 @@
 -- People who walk about in a station (DPS Enhanced, 2026-12-27): travellers who buy a ticket at a
--- machine and wait, somebody who cleans, a guard on his round.
+-- machine and wait, somebody who cleans.
 --
 -- The rounds are rolled from the crowd's seed and run on the server's clock, so every player sees
 -- the same person at the same machine. Places and paths come from server/crowd.lua. What people do

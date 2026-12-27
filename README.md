@@ -477,6 +477,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.10.1.** Two guards at Paleto Bay, each at a fixed post: one inside by the doors, one outside. Not yet seen in game.
 - **27 December 2026. 2.10.0.** Paleto Bay station is staffed and used: customer service at the round desk, a guard on his round, somebody who sweeps the hall, and travellers who buy tickets at the machines, read the board and get a coffee. People sit on the benches inside and out. It is busy when commuters leave and come home (6:00 to 9:00 and 17:00 to 19:00), and calm at night. No stop has only one person at night any more. Needs dps_npc 0.3.0. Not yet seen in game.
 - **27 December 2026. 2.9.1.** The crowds follow the clock players see. It starts at 7:00 with every server start; the night crowd came by day before.
 - **27 December 2026. 2.9.0.** Nobody holds one pose any more. Everybody at a station has a role (commuter, tired worker, tourist, hustler, clerk, guard) and does small things once: looks down the track, checks the time, reads a message and puts the phone away, rubs an eye. Two people who talk take turns. The behaviour is in [dps_npc](https://github.com/DPS-Enhanced/dps_npc) 0.2.0, which is now needed. Not yet seen in game.
