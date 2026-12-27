@@ -477,6 +477,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.10.4.** At Los Santos the northbound train opens its doors on the left, where its platform is; it opened them towards the other track. People wait on that platform now too. Not yet seen in game.
 - **27 December 2026. 2.10.3.** The whole hall of the Los Santos station is closed to the game's own people, who ran about in it and into the walls. At every station they now fade out even when you look at them, and the game makes none in the hall nearest to you. Not yet seen in game.
 - **27 December 2026. 2.10.2.** A station holds only the people we chose. The game's own street people are kept off its benches, machines and platforms, at every stop: they gave the same face many times over, and bare chests. Not yet seen in game.
 - **27 December 2026. 2.10.1.** Two guards at Paleto Bay, each at a fixed post: one inside by the doors, one outside. Not yet seen in game.
