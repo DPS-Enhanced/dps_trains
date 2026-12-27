@@ -24,11 +24,14 @@ local function isTrain(veh)
     return GetVehicleClass(veh) == 21
 end
 
-local function nearestCarriage(maxDist)
+-- Engines that carry no passengers: boarding looks past them to the nearest coach.
+local NO_BOARDING = { [`streak42`] = true }
+
+local function nearestCarriage(maxDist, boarding)
     local pos = GetEntityCoords(PlayerPedId())
     local best, bestDist = nil, maxDist
     for _, veh in ipairs(GetGamePool('CVehicle')) do
-        if isTrain(veh) then
+        if isTrain(veh) and not (boarding and NO_BOARDING[GetEntityModel(veh)]) then
             local d = #(GetEntityCoords(veh) - pos)
             if d < bestDist then best, bestDist = veh, d end
         end
@@ -48,7 +51,23 @@ local FREIGHT_SEATS = {
     tankercar    = { z = 2.55, spread = 3.5, lateral = 0.5 },  -- on the tank
 }
 
-local function seatOffsetFor(carriage)
+-- The seats of a passenger coach (configs/metro.lua coachSeats), or nil for any other car.
+local function coachSeatsFor(carriage)
+    return config.metro.coachSeats[GetEntityArchetypeName(carriage) or '']
+end
+
+-- taken: seat numbers already used in this coach, so two riders never share one.
+local function seatOffsetFor(carriage, taken)
+    local coach = coachSeatsFor(carriage)
+    if coach then
+        local n = math.random(#coach)
+        if taken then
+            while taken[n] do n = n % #coach + 1 end
+            taken[n] = true
+        end
+        local s = coach[n]
+        return { x = s.x, y = s.y, z = s.z, h = s.w }
+    end
     local model = GetEntityArchetypeName(carriage) or ''
     if model == 'metrotrain' then
         local seats = config.metro and config.metro.seatOffsets
@@ -71,11 +90,12 @@ end
 local function doBoard()
     local ped = PlayerPedId()
     if seated then return end
-    local carriage = nearestCarriage(8.0)
+    local carriage = nearestCarriage(8.0, true)
     if not carriage then return end
     -- Being AT A STATION is the condition, not the train standing still, so you can still
     -- catch one that is just pulling out.
-    local seats = GetVehicleModelNumberOfSeats(GetEntityModel(carriage))
+    -- A coach has no game seats, only the spots in coachSeats.
+    local seats = coachSeatsFor(carriage) and 0 or GetVehicleModelNumberOfSeats(GetEntityModel(carriage))
     for seat = 0, seats - 2 do
         if IsVehicleSeatFree(carriage, seat) then
             TaskWarpPedIntoVehicle(ped, carriage, seat)
@@ -177,7 +197,7 @@ CreateThread(function()
         else
             stopRequested = false
             local ped = PlayerPedId()
-            if not IsPedInAnyVehicle(ped, false) and nearestCarriage(5.5) and atStation(GetEntityCoords(ped)) then
+            if not IsPedInAnyVehicle(ped, false) and nearestCarriage(5.5, true) and atStation(GetEntityCoords(ped)) then
                 want = 'board'
             end
         end
@@ -284,6 +304,17 @@ local function dressTrain(engine)
                 local ped = spawnRider(c, seatOffsetFor(c))
                 if ped then entry.peds[#entry.peds + 1] = ped end
                 Wait(50)
+            end
+        end
+    elseif headModel == 'streak42' then
+        for _, c in ipairs(cars) do
+            if coachSeatsFor(c) then
+                local taken = {}
+                for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
+                    local ped = spawnRider(c, seatOffsetFor(c, taken))
+                    if ped then entry.peds[#entry.peds + 1] = ped end
+                    Wait(50)
+                end
             end
         end
     elseif headModel == 'freight' and #cars > 1 and math.random(100) <= RIDERS.stowawayChance then

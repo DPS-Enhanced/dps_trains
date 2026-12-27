@@ -16,6 +16,10 @@ if TrainVariations.bulletOn then
     config.trainModels[#config.trainModels + 1] = `prompt_bt_pass`
     config.trainModels[#config.trainModels + 1] = `prompt_bt_tail`
 end
+if TrainVariations.streakOn then
+    config.trainModels[#config.trainModels + 1] = `streak42`
+    config.trainModels[#config.trainModels + 1] = `streakc`
+end
 
 --- DEVELOPMENT OPTION 
 --- Should we enable the parser. This is used to generate track data for the server to consume. Needed if you have custom addon tracks

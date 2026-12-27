@@ -5,9 +5,9 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.0.3'
+version '2.1.0'
 
-description 'DPS Enhanced railway: the game metro on the city line, the AERION bullet train (prompt_train_bullet) on the big loop'
+description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
 dependencies
 {

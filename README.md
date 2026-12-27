@@ -3,7 +3,7 @@
 # dps_trains
 
 The DelPerroSands railway for FiveM on GTAV Enhanced: the game's own metro on
-the city line and the AERION bullet train on the big loop, with real station
+the city line, and passenger trains and freight on the big loop, with real station
 stops and trains that run to a timetable whether or not anyone is watching them.
 
 Forked from [Ehbw-Trains](https://github.com/Ehbw) and substantially rewritten.
@@ -11,21 +11,30 @@ Credit to the upstream author for the track-node architecture and train
 tracking that everything here is built on. This is the Enhanced build of
 [dps-trains](https://github.com/DaemonAlex/dps-trains).
 
-## On DPS Enhanced (2.0.3)
+## On DPS Enhanced (2.1.0)
 
 | | |
 |---|---|
-| **The big loop** (track 0) | 2 AERION bullet trains, half the loop apart, 23.1 m/s (~52 mph). The config asks for 28; the big loop is held at `OPEN_SPEED` in `server/CTrain.lua` |
-| **City line** (track 3) | 3 of the game's own yellow metros, 20.1 m/s (~45 mph) |
-| **Freight** | off while the bullet train pack runs; without the pack, 2 freight trains run the big loop |
+| **The big loop** (track 0) | 2 Streak passenger trains (an engine and 4 coaches), half the loop apart, and 1 freight train between them, ~52 mph. The speed is held at `OPEN_SPEED` in `server/CTrain.lua` |
+| **City line** (track 3) | 3 of the game's own metros, ~45 mph |
 | **Cable car** | off |
+
+- **The Streak passenger train** (2.1.0) comes from a separate pack,
+  `streak_train`, started before this resource. The pack holds the models and
+  one train set, number 29. It is not in this repository: the models come from
+  the Overhauled Trains pack for GTA V, whose notes give no sharing terms. The
+  trains stop at the 5 stations on the big loop and open their doors. At a
+  coach, `[E] Board Train` puts you in one of its 19 seats
+  (`configs/metro.lua` `coachSeats`), and a few local NPC riders sit in each
+  coach. The engine takes no passengers. Without the pack, the big loop runs 2
+  freight trains as before. The bullet train goes first if both packs run. Not
+  yet seen in game.
 
 - **The bullet train** is `prompt_train_bullet` by Prompt Studio (a paid asset
   pack). It adds one train set to the game and nothing else. Start it before
-  this resource. Without it running, the big loop has no trains and the city
-  line runs as normal: the bullet trains are only asked for while the pack is
+  this resource. The bullet trains are only asked for while the pack is
   started, because asking the game for a train set it does not have crashes
-  clients.
+  clients. It is not running on DPS Enhanced now.
 - **5 December 2026, on the test server:** the first boot with
   `prompt_train_bullet` froze the join (Invalid handle at INIT_SESSION). It is
   off while that is found. Meanwhile the city line runs the metros and the big
@@ -67,8 +76,8 @@ tracking that everything here is built on. This is the Enhanced build of
   scripts. Not yet seen in game (6 December 2026).
 - **One resource for the railway.** The old DPS train helpers are being folded
   in here, not run beside it (Damon, 6 December 2026).
-- **No `dps-trains-stock`.** The game's own train models only (Damon, 6
-  December 2026). The BigDaddy rolling stock is left out.
+- **No `dps-trains-stock`.** The BigDaddy rolling stock is left out. The only
+  add-on train is the Streak.
 - **One place for the train set numbers:** `shared/variations.lua`. The game
   numbers its train sets: 28 freight sets (0 to 27), then its metro at **28**.
   Seen on DPS Enhanced on 6 December 2026: `variation 28 gave engine
@@ -82,7 +91,11 @@ tracking that everything here is built on. This is the Enhanced build of
   ```cfg
   setr dps_trains:metroVariation 28
   setr dps_trains:bulletVariation 29
+  setr dps_trains:streakVariation 29
   ```
+
+  The bullet train and the Streak are both 29 because only one of the two packs
+  should run. With both, the second one started is 30.
 
   A number past the end of the game's list crashes clients, so only ever move
   these to a number the log has shown.
@@ -98,13 +111,11 @@ Install on Enhanced:
 
 ```cfg
 ensure ox_lib
-ensure prompt_train_bullet
+ensure streak_train
 ensure dps_trains
 ```
 
 Then a full server restart and a new join: the game reads train sets only at join.
-
-Not yet seen in game.
 
 ## What it is for
 
@@ -122,7 +133,8 @@ all inside it.
 | Works with | Needed? | What it adds |
 |---|---|---|
 | `ox_lib` | required | |
-| `prompt_train_bullet` | optional | the bullet trains on the big loop. Without it the big loop runs freight. |
+| `streak_train` | optional | the Streak passenger trains on the big loop, with one freight. Without it the big loop runs 2 freight trains. |
+| `prompt_train_bullet` | optional | bullet trains on the big loop, in place of the freight and the Streak |
 | `sd-phone` | optional | the Transit app on the phone |
 | `dps_core` | optional | the train set check line goes to the server log |
 | `dps-voice` | optional | spoken station announcements |
@@ -189,19 +201,20 @@ see [How a train actually works](#how-a-train-actually-works).
 
 1. **Put `dps_trains`** into your resources folder.
 
-2. **Start it after `ox_lib`**, and after `prompt_train_bullet` if you run the
-   bullet trains:
+2. **Start it after `ox_lib`**, and after the passenger train pack if you run
+   one:
 
    ```cfg
    ensure ox_lib
-   ensure prompt_train_bullet   # optional
+   ensure streak_train   # optional
    ensure dps_trains
    ```
 
 3. **Check the train set numbers.** They are in `shared/variations.lua`: the
-   metro is 28 and the bullet train is 29. A number the game does not have
+   metro is 28 and the add-on passenger train is 29. A number the game does not have
    **crashes clients**. To change one, set it in `server.cfg` with `setr`
-   (`dps_trains:metroVariation`, `dps_trains:bulletVariation`). The freight
+   (`dps_trains:metroVariation`, `dps_trains:streakVariation`,
+   `dps_trains:bulletVariation`). The freight
    uses set 2, written in `configs/freight.lua`.
 
 4. **Reboot and rejoin.** The game reads train sets only at join. A resource
@@ -215,8 +228,8 @@ see [How a train actually works](#how-a-train-actually-works).
 
 | File | What it controls |
 |---|---|
-| `shared/variations.lua` | the train set number for the metro and the bullet train, and the models of each set |
-| `configs/metro.lua` | the metros and the bullet trains: where each starts, which set, which track, what speed. An entry with `index = 0` runs on the big loop. The rest run on the city line (track 3). |
+| `shared/variations.lua` | the train set number for the metro, the Streak and the bullet train, and the models of each set |
+| `configs/metro.lua` | the metros and the passenger trains, and their seats: where each starts, which set, which track, what speed. An entry with `index = 0` runs on the big loop. The rest run on the city line (track 3). |
 | `configs/freight.lua` | freight trains. On only while `prompt_train_bullet` is not started (`config.enabled = not TrainVariations.bulletOn`). |
 | `configs/general.lua` | the speed used when a start location gives none, dwell time, skipped stations, the fallback model list |
 | `data/tracks-<number>.lua` | the nodes and the stations of each track |
@@ -234,6 +247,7 @@ It must not be lower than the number of entries.
 
 | | |
 |---|---|
+| **The big loop** (track 0), with `streak_train` started | 2 Streak passenger trains that stop at stations, and 1 freight that does not. The freight waits about 900 ft behind a stopped train. |
 | **The big loop** (track 0), with `prompt_train_bullet` started | 2 bullet trains. They stop at stations. |
 | **The big loop** (track 0), without it | 2 of the game's mixed freight trains (set 2). They do not stop. |
 | **City line** (track 3) | 3 trains, the yellow Los Santos metro (the game's own), 20.1 m/s (~45 mph) |
@@ -249,7 +263,7 @@ station and its doors stay shut.
 ### Calling points
 
 These are the stops on the big loop for trains that stop there, which is the
-bullet trains. Node numbers are from `data/tracks-0.lua`.
+passenger trains. Node numbers are from `data/tracks-0.lua`.
 
 ```
  462  Lumber Mill                 2792  Market Square (northbound only)

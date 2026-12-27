@@ -58,6 +58,12 @@ if TrainVariations.bulletOn then
     config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(627.972, -1309.900, 20.642), direction = true, speed = 28.0}
 end
 
+if TrainVariations.streakOn then
+    -- THE BIG LOOP (track 0): two Streak passenger trains, half the loop apart.
+    local STREAK = TrainVariations.streak
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = STREAK, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 23.1}
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = STREAK, coords = vec3(1364.100, -951.286, 56.269), direction = true, speed = 23.1}
+end
 
 --- Should the Metro have a NPC Driver
 config.spawnNPCDriver = true
@@ -94,6 +100,23 @@ config.seatOffsets = {
     vec4( 0.92, -4.80, 1.0,  90.0),
     vec4(-0.92, -6.40, 1.0, 270.0),
     vec4( 0.92, -6.40, 1.0,  90.0),
+}
+
+-- Passenger coaches with their own seats, by model name. These face forward. Measured from
+-- the coach model; stand on a spot and run /seatmark to correct one.
+config.coachSeats = {
+    streakc = {
+        vec4(-1.0,  8.45, 1.2, 0.0), vec4(1.0,  8.45, 1.2, 0.0),
+        vec4(-1.0,  6.75, 1.2, 0.0), vec4(1.0,  6.75, 1.2, 0.0),
+        vec4(-1.0,  5.05, 1.2, 0.0), vec4(1.0,  5.05, 1.2, 0.0),
+        vec4(-1.0,  3.35, 1.2, 0.0), vec4(1.0,  3.35, 1.2, 0.0),
+        vec4(-1.0,  1.70, 1.2, 0.0), vec4(1.0,  1.70, 1.2, 0.0),
+        vec4(-1.0, -1.70, 1.2, 0.0),
+        vec4(-1.0, -3.35, 1.2, 0.0), vec4(1.0, -3.35, 1.2, 0.0),
+        vec4(-1.0, -5.05, 1.2, 0.0), vec4(1.0, -5.05, 1.2, 0.0),
+        vec4(-1.0, -6.75, 1.2, 0.0), vec4(1.0, -6.75, 1.2, 0.0),
+        vec4(-1.0, -8.45, 1.2, 0.0), vec4(1.0, -8.45, 1.2, 0.0),
+    },
 }
 
 config.seatResetCoords = {

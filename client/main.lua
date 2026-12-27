@@ -1021,8 +1021,10 @@ local function canDriveTrain(entity, bones, distance)
     return GetPedConfigFlag(cache.ped, 138, true)
 end
 
-local function canSitInSeat()
-    return GetPedConfigFlag(cache.ped, 138, true)
+local NO_METRO_SEATS = { [`streak42`] = true, [`streakc`] = true }  -- boarded with [E] (client/ridertools.lua)
+
+local function canSitInSeat(entity)
+    return not NO_METRO_SEATS[GetEntityModel(entity)] and GetPedConfigFlag(cache.ped, 138, true)
 end
 
 --- Handle bridge

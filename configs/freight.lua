@@ -57,6 +57,13 @@ config.startLocations = {
     {coords = vec3(627.972, -1309.900, 20.642), direction = true, variation = 2, speed = 20.0, doors = false},
 }
 
+if TrainVariations.streakOn then
+    -- One freight, a quarter of the loop from each Streak passenger train (configs/metro.lua).
+    config.startLocations = {
+        {coords = vec3(2628.670, 5456.280, 61.076), direction = true, variation = 2, speed = 20.0, doors = false},
+    }
+end
+
 config.oldStartLocations = {
     -- 6 passenger trains, alternating the two consists. No freight - every
     -- train stops and opens doors.
