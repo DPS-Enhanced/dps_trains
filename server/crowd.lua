@@ -237,6 +237,7 @@ function RefreshPlatforms(crowds, where)
                 end
             end
             crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING + (stop.benches and SITTING or 0) + (stop.hall and HALL or 0), met) }
+            GlobalState['platformCrowd:' .. stop.key] = crowds[stop.key]    -- one each: small enough to send
             changed = true
         end
     end
@@ -244,11 +245,11 @@ function RefreshPlatforms(crowds, where)
 end
 
 CreateThread(function()
+    local crowds = {}
     while true do
         local where = {}
         for _, player in ipairs(GetPlayers()) do where[#where + 1] = GetEntityCoords(GetPlayerPed(player)) end
-        local crowds = GlobalState.platformCrowd or {}
-        if RefreshPlatforms(crowds, where) then GlobalState.platformCrowd = crowds end
+        RefreshPlatforms(crowds, where)
         Wait(#platforms > 0 and 300000 or 2000)
     end
 end)

@@ -71,6 +71,21 @@ function TakeInHand(ped, name)
     held[ped] = { obj = obj, dict = how.dict, clip = how.clip }
 end
 
+-- Somebody made out of sight comes into view softly.
+function ShowPerson(ped)
+    SetEntityAlpha(ped, 0, false)
+    SetEntityVisible(ped, true, false)
+    CreateThread(function()
+        for alpha = 51, 204, 51 do
+            Wait(60)
+            if not DoesEntityExist(ped) then return end
+            SetEntityAlpha(ped, alpha, false)
+        end
+        Wait(60)
+        if DoesEntityExist(ped) then ResetEntityAlpha(ped) end
+    end)
+end
+
 function RemovePerson(ped)
     PutAway(ped)
     if DoesEntityExist(ped) then DeleteEntity(ped) end
