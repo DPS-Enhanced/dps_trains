@@ -118,9 +118,18 @@ end
 -- The train's nose halts at the stop's node, so the spots run back from there.
 local platforms = {}
 
--- Sandy Shores has no platform in the game's own ground beside the track, so nobody waits there
--- until its platform is measured.
-local NOT_MEASURED = { ['0:4153'] = true }
+-- Platforms measured on the spot, where the ground beside the track says too little. `from` is the
+-- end nearest the stop, `to` the other end, both at the edge. `benches`: a place next to each one.
+local MEASURED = {
+    -- Sandy Shores: only 7 inches above the rail (Damon 2026-12-27)
+    ['0:4153'] = {
+        from = vec3(1878.41, 3554.33, 37.82), to = vec3(1913.87, 3575.97, 37.82),
+        bench = 'prop_bench_06',
+        benches = { vec3(1893.28, 3567.90, 37.82), vec3(1891.54, 3566.11, 37.82), vec3(1888.21, 3565.07, 37.82),
+            vec3(1888.80, 3562.75, 37.82), vec3(1884.38, 3560.28, 37.82), vec3(1878.81, 3557.07, 37.82), vec3(1882.70, 3562.08, 37.82) },
+    },
+}
+local SITTING = 5       -- people picked for the benches of one platform
 
 local ROW   = 4.0       -- metres between spots along the track
 local RANGE = { metro = { 6.0, 50.0 }, country = { 14.0, 78.0 } }
@@ -154,16 +163,34 @@ local function spotsBeside(track, node, side, range)
     return spots
 end
 
+local function spotsOn(line)
+    local spots = {}
+    local dx, dy = line.from.x - line.to.x, line.from.y - line.to.y
+    local long = math.sqrt(dx * dx + dy * dy)
+    dx, dy = dx / long, dy / long       -- the way the train travels; the platform is on its right
+    local heading = math.deg(math.atan(dy, dx)) % 360.0
+    for along = 1.5, long - 1.5, 3.0 do
+        for _, back in ipairs({ 0.3, 1.5 }) do
+            local a, b = along + (math.random() - 0.5), back + (math.random() - 0.5) * 0.5
+            spots[#spots + 1] = { x = line.from.x - dx * a + dy * b, y = line.from.y - dy * a - dx * b,
+                z = line.from.z - 1.0, w = heading, out = 4.7 + b }
+        end
+    end
+    return spots
+end
+
 function AddPlatforms(trackIndex, track)
     if not track:hasStationInformation() then return end
     for _, station in pairs(track:getStationInformation()) do
         local key = station.node and trackIndex .. ':' .. station.node
-        if key and not NOT_MEASURED[key] then
-            local spots = spotsBeside(track, station.node, station.side or 1, trackIndex == 0 and RANGE.country or RANGE.metro)
+        if key then
+            local line = MEASURED[key]
+            local spots = line and spotsOn(line) or spotsBeside(track, station.node, station.side or 1, trackIndex == 0 and RANGE.country or RANGE.metro)
             local mid = spots[#spots // 2 + 1]
             if mid then
                 platforms[#platforms + 1] = { key = key, area = areaOfStation(station.coords),
-                    centre = vec3(mid.x, mid.y, mid.z + 1.0), below = trackIndex == 3, spots = spots }
+                    centre = vec3(mid.x, mid.y, mid.z + 1.0), below = trackIndex == 3, spots = spots,
+                    floor = line and line.from.z, bench = line and line.bench, benches = line and line.benches }
             end
         end
     end
@@ -186,7 +213,7 @@ function RefreshPlatforms(crowds, where)
                     for _, model in ipairs(crowds[other.key].people) do met[model] = true end
                 end
             end
-            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING, met) }
+            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING + (stop.benches and SITTING or 0), met) }
             changed = true
         end
     end

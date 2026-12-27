@@ -92,8 +92,8 @@ tracking that everything here is built on. This is the Enhanced build of
 - They wait like people do: phone, coffee, arms crossed, a look at the watch, a few
   steps up and down, talking in pairs. They look at who comes near and at the train,
   and run from shooting. Riders read, call or drink. The moves go by the server's
-  clock, so all players see the same. Sandy Shores has nobody waiting until its
-  platform is measured. Not yet seen in game.
+  clock, so all players see the same. At Sandy Shores they stand on
+  its low platform and sit on the benches; its measures are in `server/crowd.lua`.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -472,6 +472,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.7.1.** People at Sandy Shores: on the platform and on the benches. Not yet seen in game.
 - **27 December 2026. 2.7.0.** NPC riders and platform people: nobody twice, everybody dressed, natural behaviour, nobody standing in a bench. Not yet seen in game.
 - **27 December 2026. 2.6.1.** Platform people are set down on the real floor as you come near; some floated at Paleto Bay. Near you they are not held still, and walk back to their spot when bumped. The doors between cars open again on a moving train (broken since 2.4.0). Nobody can run out through the ramp at the back of the last car. Paleto's people are middle-income commuters, Sandy's are rural. Not yet seen in game.
 - **27 December 2026. 2.6.0.** People wait on the platforms, matched to the area. They do not walk on or off yet. Not yet seen in game.
