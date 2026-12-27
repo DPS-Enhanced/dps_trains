@@ -24,8 +24,10 @@ local function isTrain(veh)
     return GetVehicleClass(veh) == 21
 end
 
--- Engines that carry no passengers: boarding looks past them to the nearest coach.
-local NO_BOARDING = { [`streak42`] = true, [`prompt_bt_tail`] = true }
+-- Never offered [E] Board Train: an engine that carries no passengers, and the bullet train, which
+-- you walk on and off (client/bulletseats.lua).
+local NO_BOARDING = { [`streak42`] = true, [`prompt_bt_head`] = true, [`prompt_bt_bistro`] = true,
+    [`prompt_bt_pass`] = true, [`prompt_bt_tail`] = true }
 
 local function nearestCarriage(maxDist, boarding)
     local pos = GetEntityCoords(PlayerPedId())
@@ -33,8 +35,6 @@ local function nearestCarriage(maxDist, boarding)
     for _, veh in ipairs(GetGamePool('CVehicle')) do
         if isTrain(veh) and not (boarding and NO_BOARDING[GetEntityModel(veh)]) then
             local d = #(GetEntityCoords(veh) - pos)
-            -- the bullet cars are long, with their doors near the ends
-            if boarding and BulletCoaches[GetEntityArchetypeName(veh) or ''] then d = d - 4.0 end
             if d < bestDist then best, bestDist = veh, d end
         end
     end
@@ -69,9 +69,23 @@ local function sitDown(ped, carriage, off)
     TaskPlayAnim(ped, dict, clip, 8.0, 8.0, -1, 1, 1.0, false, false, false)
 end
 
-local takenSeats = {}   -- [coach] = { [seat number] = true }, the seats local NPC riders sit in
+local takenSeats = {}   -- [coach] = { [seat number] = true or the ped }, the seats local NPC riders sit in
+
+-- An NPC rider is only in this player's game, so it may sit where another player wants to.
+function NpcInSeat(carriage, n)
+    return takenSeats[carriage] ~= nil and takenSeats[carriage][n] ~= nil
+end
+
+function ClearNpcSeat(carriage, n)
+    local taken = takenSeats[carriage]
+    local ped = taken and taken[n]
+    if not ped then return end
+    taken[n] = nil
+    if ped ~= true and DoesEntityExist(ped) then DeleteEntity(ped) end
+end
 
 -- taken: seat numbers already used in this coach, so two riders never share one.
+-- Returns the spot and, in a coach, the seat number.
 local function seatOffsetFor(carriage, taken)
     local coach = coachSeatsFor(carriage)
     if coach then
@@ -81,9 +95,13 @@ local function seatOffsetFor(carriage, taken)
             if not used[n] then break end
             n = n % #coach + 1
         end
+        -- the window seat of a pair fills first
+        local bullet = BulletCoaches[GetEntityArchetypeName(carriage) or '']
+        local window = bullet and bullet.window[n]
+        if window and not used[window] then n = window end
         if taken then taken[n] = true end
         local s = coach[n]
-        return { x = s.x, y = s.y, z = s.z, h = s.w }
+        return { x = s.x, y = s.y, z = s.z, h = s.w }, n
     end
     local model = GetEntityArchetypeName(carriage) or ''
     if model == 'metrotrain' then
@@ -137,8 +155,6 @@ end
 -- Where to step off a car: of its two sides, the one nearer the closest station, so you land
 -- on the platform (Damon 2026-12-06: it let him out on the wrong side). nil if no station near.
 local function platformSide(c)
-    local open = BulletStepOff and BulletStepOff(c)   -- the bullet train knows which doors are open
-    if open then return open end
     local station = nearestStation(GetEntityCoords(c))
     if not station then return nil end
     local right = GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
@@ -194,22 +210,12 @@ local PROMPTS = {
     queued   = { 'Disembarking at next stop...', 'clock' },
 }
 
-local DOORS_WAIT = 10000   -- ms a bullet train may stand with its doors shut before you can get off anyway
-
 CreateThread(function()
-    local stoppedAt = nil
     while true do
         local want = nil
         local carriage = ridingCarriage()
         if carriage then
-            local stopped = GetEntitySpeed(carriage) < 1.5
-            stoppedAt = stopped and (stoppedAt or GetGameTimer()) or nil
-            -- Off the bullet train only once its doors are open: before that the platform side is not known.
-            if stopped and BulletDoorsPending and BulletDoorsPending(carriage)
-                and GetGameTimer() - stoppedAt < DOORS_WAIT then
-                stopped = false
-            end
-            if stopped then
+            if GetEntitySpeed(carriage) < 1.5 then
                 if stopRequested then
                     stopRequested = false
                     doDisembark()
@@ -223,7 +229,6 @@ CreateThread(function()
             end
         else
             stopRequested = false
-            stoppedAt = nil
             local ped = PlayerPedId()
             if not IsPedInAnyVehicle(ped, false) and nearestCarriage(5.5, true) and atStation(GetEntityCoords(ped)) then
                 want = 'board'
@@ -338,8 +343,12 @@ local function dressTrain(engine)
                 local taken = {}
                 takenSeats[c] = taken
                 for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
-                    local ped = spawnRider(c, seatOffsetFor(c, taken))
-                    if ped then entry.peds[#entry.peds + 1] = ped end
+                    local off, n = seatOffsetFor(c, taken)
+                    local ped = spawnRider(c, off)
+                    if ped then
+                        entry.peds[#entry.peds + 1] = ped
+                        taken[n] = ped
+                    end
                     Wait(50)
                 end
             end

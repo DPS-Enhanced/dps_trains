@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.2.1'
+version '2.3.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -30,7 +30,8 @@ client_scripts {
     'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
     'client/bullet.lua',        -- DPS 2026-12-26: the bullet train's doors, seats and lamps; before ridertools
     'client/ridertools.lua',    -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
-    'client/transitapp.lua'     -- DPS 2026-12-06: the Transit phone app on sd-phone (was dps-transitapp)
+    'client/bulletseats.lua',   -- DPS 2026-12-27: sit and stand on the bullet train; after bullet and ridertools
+    'client/transitapp.lua'    -- DPS 2026-12-06: the Transit phone app on sd-phone (was dps-transitapp)
 }
 
 files {
@@ -52,7 +53,8 @@ server_scripts
     'server/parser/tracks.lua',
     'server/parser/trains.lua',
     'server/announce.lua',  -- DPS 2026-10-31: turns a station number into one spoken line
-    'server/bucketfix.lua'  -- DPS 2026-12-06: players stranded in bucket 1 back to 0 (was dps-bucketfix)
+    'server/bulletseats.lua',  -- DPS 2026-12-27: one player per seat on the bullet train
+    'server/bucketfix.lua' -- DPS 2026-12-06: players stranded in bucket 1 back to 0 (was dps-bucketfix)
 }
 
 escrow_ignore
