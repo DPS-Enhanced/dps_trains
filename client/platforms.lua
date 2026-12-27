@@ -48,11 +48,12 @@ local function lookAtSpots(stop)
     local floors, heights = {}, {}
     local why = { none = 0, low = 0, high = 0, slope = 0, wall = 0, uneven = 0 }
     for i, s in ipairs(stop.spots) do
-        local hit, at, normal = probe(s.x, s.y, s.z + 2.2, s.x, s.y, s.z - 1.5)
+        local hit, at, normal = probe(s.x, s.y, s.z + 2.2, s.x, s.y, s.z - 1.5, stop.floor and WORLD + THINGS)
         local up = hit and at.z - s.z
         if not hit then why.none = why.none + 1
         elseif up <= FLOOR[1] then why.low = why.low + 1
         elseif up >= FLOOR[2] then why.high = why.high + 1
+        elseif stop.floor and math.abs(at.z - stop.floor) > 0.25 then why.uneven = why.uneven + 1
         elseif normal.z <= 0.95 then why.slope = why.slope + 1
         else
             -- nothing between the spot and the train's side
@@ -79,10 +80,11 @@ local function lookAtSpots(stop)
     return floors, count, why
 end
 
--- The floor at a point close to a known height, or nil.
-local function floorAt(x, y, near)
-    local hit, at = probe(x, y, near + 0.9, x, y, near - 1.5)
-    return hit and at.z or nil
+-- The floor at a point close to a known height, or nil. `known`: the height of a measured platform.
+local function floorAt(x, y, near, known)
+    local hit, at = probe(x, y, near + 0.9, x, y, near - 1.5, known and WORLD + THINGS)
+    if not hit or known and math.abs(at.z - known) > 0.25 then return nil end
+    return at.z
 end
 
 -- Room for a person: no bench, bin or post there.
@@ -130,7 +132,7 @@ local function findRoom(p)
     if hasRoom(p.x, p.y, p.floor) then return true end
     for _, s in ipairs(STEPS) do
         local x, y = beside(p, s[1], s[2])
-        local floor = floorAt(x, y, p.floor)
+        local floor = floorAt(x, y, p.floor, p.known)
         if floor and math.abs(floor - p.floor) < 0.15 and hasRoom(x, y, floor) then
             p.homeX, p.homeY, p.x, p.y, p.floor = x, y, x, y, floor
             setDown(p)
@@ -149,7 +151,7 @@ local function nextThing(p, turn)
         return
     end
     if p.loose and (math.abs(p.x - p.homeX) > 0.1 or math.abs(p.y - p.homeY) > 0.1) then
-        local floor = floorAt(p.homeX, p.homeY, p.floor)
+        local floor = floorAt(p.homeX, p.homeY, p.floor, p.known)
         if floor then return goTo(p, p.homeX, p.homeY, floor) end
     end
     local what
@@ -162,7 +164,7 @@ local function nextThing(p, turn)
     if not what.walk then return start(p, what) end
     if p.loose then
         local x, y = beside(p, (roll(2) == 1 and 1 or -1) * roll(25, 60) / 10.0, 0.0)
-        local floor = floorAt(x, y, p.floor)
+        local floor = floorAt(x, y, p.floor, p.known)
         local z = p.floor + 0.6
         if floor and math.abs(floor - p.floor) < 0.15 and hasRoom(x, y, floor)
             and not probe(p.x, p.y, z, x, y, z, WORLD + THINGS) then
@@ -191,6 +193,99 @@ end
 -- From far off the game has only the rough ground, so a person would hang in the air or drop
 -- through it: they are held still there, and set down again when the floor turns out to be
 -- elsewhere. Near you they stand on their own feet.
+-- People on the benches, which stand back to back. A bench is only in the game close by, so people
+-- sit down once all of them are there. The benches are put in the same order in every game.
+local SITS = { 'PROP_HUMAN_SEAT_BENCH', 'PROP_HUMAN_SEAT_BENCH', 'PROP_HUMAN_SEAT_BENCH_DRINK' }
+
+local function findBenches(stop)
+    local model, found = joaat(stop.bench), {}
+    for _, obj in ipairs(GetGamePool('CObject')) do
+        if GetEntityModel(obj) == model then
+            local at = GetEntityCoords(obj)
+            local near, mark = 6.0, nil
+            for _, m in ipairs(stop.benches) do
+                local dist = #(m - at)
+                if dist < near then near, mark = dist, m end
+            end
+            if mark then
+                -- The model faces its own back, hence the half turn. Where a place in front of this
+                -- very bench was marked, that side is the front.
+                local heading = GetEntityHeading(obj) + 180.0
+                if near < 1.6 then
+                    local h = math.rad(heading)
+                    if -math.sin(h) * (mark.x - at.x) + math.cos(h) * (mark.y - at.y) < 0.0 then heading = heading + 180.0 end
+                end
+                found[#found + 1] = { obj = obj, at = at, heading = heading % 360.0 }
+            end
+        end
+    end
+    table.sort(found, function(a, b)
+        if math.abs(a.at.x - b.at.x) > 0.05 then return a.at.x < b.at.x end
+        return a.at.y < b.at.y
+    end)
+    return found
+end
+
+local function seatSomebody(stop, sitter, bench)
+    local low, high = GetModelDimensions(GetEntityModel(bench.obj))
+    local side = (sitter.place - 2) * (high.x - low.x) / 3.0
+    local spot = GetOffsetFromEntityInWorldCoords(bench.obj, side, 0.0, 0.0)
+    local hit, top = probe(spot.x, spot.y, bench.at.z + 0.8, spot.x, spot.y, bench.at.z + 0.1, THINGS)
+    local seat = hit and top.z or stop.floor + 0.5
+    local hash = lib.requestModel(sitter.model, 3000)
+    if not hash or not DoesEntityExist(bench.obj) then return nil end
+    local ped = CreatePed(4, hash, spot.x, spot.y, seat + 0.5, bench.heading, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    if not DoesEntityExist(ped) then return nil end
+    DressPerson(ped, SharedDice(sitter.seed, 7))
+    SetEntityInvincible(ped, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+    TaskStartScenarioAtPosition(ped, SITS[SharedDice(sitter.seed, 8)(#SITS)], spot.x, spot.y, seat, bench.heading, 0, true, true)
+    return ped, seat - bench.at.z
+end
+
+local function lookAfterBenches(stop, sitters, peds, here)
+    local benches, same = {}, 0
+    while here() and same < 3 do
+        Wait(1000)
+        if #(GetEntityCoords(PlayerPedId()) - stop.benches[1]) < 60.0 then
+            local before = #benches
+            benches = findBenches(stop)
+            same = #benches >= #stop.benches and #benches == before and same + 1 or 0
+        end
+    end
+    if not here() then return end
+    for n, b in ipairs(benches) do
+        lib.print.info(('platform %s: bench %d at %.2f, %.2f faces %.0f'):format(stop.key, n, b.at.x, b.at.y, b.heading))
+    end
+
+    local used = {}
+    for _, s in ipairs(sitters) do
+        local n = (s.bench - 1) % #benches + 1
+        for _ = 1, #benches do
+            if not used[n * 10 + s.place] then break end
+            n = n % #benches + 1
+        end
+        used[n * 10 + s.place] = true
+        local ped, height = seatSomebody(stop, s, benches[n])
+        if ped then
+            s.ped = ped
+            peds[#peds + 1] = ped
+            lib.print.info(('platform %s: %s sits on bench %d, place %d, seat %.2f m high'):format(stop.key, s.model, n, s.place, height))
+            if not here() then return RemovePerson(ped) end
+        end
+    end
+    while here() do
+        for _, s in ipairs(sitters) do
+            if s.ped and DoesEntityExist(s.ped) then
+                local who = nearestPlayer(GetEntityCoords(s.ped), 5.0)
+                if who then TaskLookAtEntity(s.ped, who, 2500, 2048, 3) end
+            end
+        end
+        Wait(1000)
+    end
+end
+
 local function lookAfter(stop, people, here)
     local moved, most, benches, gone, told, tick = 0, 0.0, 0, 0, false, 0
     while here() do
@@ -220,7 +315,7 @@ local function lookAfter(stop, people, here)
                     setDown(p)
                     start(p, p.doing.scenario and p.doing or DOES[1])
                 elseif not p.loose then
-                    local floor = floorAt(p.x, p.y, p.floor)
+                    local floor = floorAt(p.x, p.y, p.floor, p.known)
                     local off = floor and math.abs(floor - p.floor) or 0.0
                     if off > 0.02 then
                         p.floor, moved, most = floor, moved + 1, math.max(most, off)
@@ -332,22 +427,23 @@ local function putThere(stop, point)
     end
 
     -- where everybody stands, before anybody is made
-    local want, plan = math.min(roll(PEOPLE[1], PEOPLE[2]), #crowd.people), {}
+    local most = PEOPLE[2]
+    local want, plan = math.min(roll(PEOPLE[1], most), #crowd.people), {}
     for _, i in ipairs(order) do
         if #plan >= want then break end
         if floors[i] then
             local s = stop.spots[i]
             local own = SharedDice(seed, i)
             local p = { seed = seed + i, facing = s.w, heading = (s.w + own(-35, 35)) % 360.0,
-                homeX = s.x, homeY = s.y, floor = floors[i], offset = own(0, TURN_MS - 1) }
+                homeX = s.x, homeY = s.y, floor = floors[i], known = stop.floor, offset = own(0, TURN_MS - 1) }
             plan[#plan + 1] = p
             if #plan < want and own(100) <= PAIRS then
                 local x, y = beside(p, 1.0, 0.0)
-                local floor = floorAt(x, y, p.floor)
+                local floor = floorAt(x, y, p.floor, stop.floor)
                 if floor and math.abs(floor - p.floor) < 0.15 then
                     p.pair, p.heading = true, (s.w - 90.0) % 360.0
                     plan[#plan + 1] = { seed = seed + i + 1000, facing = s.w, heading = (s.w + 90.0) % 360.0,
-                        homeX = x, homeY = y, floor = floor, offset = p.offset, pair = true }
+                        homeX = x, homeY = y, floor = floor, known = stop.floor, offset = p.offset, pair = true }
                 end
             end
         end
@@ -355,6 +451,16 @@ local function putThere(stop, point)
 
     local models = {}
     for n = 1, #plan do models[n] = crowd.people[n] end
+
+    -- who sits: the names after the ones for standing, two on a bench at most
+    local sitters = {}
+    if stop.benches then
+        local dice = SharedDice(seed, 9)
+        for n = most + 1, math.min(#crowd.people, most + dice(3, 5)) do
+            sitters[#sitters + 1] = { bench = dice(100), place = dice(2) == 1 and 1 or 3, model = crowd.people[n], seed = seed + n * 31 }
+            models[#models + 1] = crowd.people[n]
+        end
+    end
     peds.models = models
     CrowdIsHere(models, true)
 
@@ -388,6 +494,7 @@ local function putThere(stop, point)
     end
     lib.print.info(('platform %s (%s): %s; %d of %d spots usable, the rest %s'):format(stop.key, stop.area,
         table.concat(models, ', '), count, #stop.spots, json.encode(why)))
+    if #sitters > 0 then CreateThread(function() lookAfterBenches(stop, sitters, peds, here) end) end
     lookAfter(stop, people, here)
 end
 
