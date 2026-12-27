@@ -230,6 +230,22 @@ local function sit(ped, dict)
     end
 end
 
+-- Somebody held still inside a building is only drawn once the game knows which room they are in.
+local function inRoom(ped, room)
+    if not room then return end
+    local at = GetEntityCoords(ped)
+    local building = GetInteriorAtCoords(at.x, at.y, at.z)
+    if building == 0 or not IsInteriorReady(building) then return end
+    local key = joaat(room)
+    local named, number = pcall(GetInteriorRoomIndexByHash, building, key)
+    if not named or number == -1 then
+        local me = PlayerPedId()
+        if GetInteriorFromEntity(me) ~= building then return end
+        key = GetRoomKeyFromEntity(me)      -- no such name in this building: the room you are in
+    end
+    if GetRoomKeyFromEntity(ped) ~= key then ForceRoomForEntity(ped, building, key) end
+end
+
 -- Somebody made for a place that is held still. `room`: the room they are in, inside a building.
 local function makeHeld(s, x, y, z, w, room)
     local hash = lib.requestModel(s.model, 3000)
@@ -245,8 +261,8 @@ local function makeHeld(s, x, y, z, w, room)
     FreezeEntityPosition(ped, true)         -- held on the seat; the body itself moves
     SetEntityCoordsNoOffset(ped, x, y, z, false, false, false)
     SetEntityHeading(ped, w)
-    local building = room and GetInteriorAtCoords(x, y, z) or 0
-    if building ~= 0 then ForceRoomForEntity(ped, building, joaat(room)) end
+    s.room = room
+    inRoom(ped, room)
     return ped
 end
 
@@ -317,16 +333,16 @@ local function seatInside(stop, s)
     return ped
 end
 
--- The one who sells the tickets, behind the first window with room to stand.
-local function clerkInside(stop, s)
-    for n, at in ipairs(stop.hall.windows) do
+-- Staff: on their feet at the first of their places with room to stand.
+local function staffInside(stop, s)
+    for n, at in ipairs(s.places) do
         local building = GetInteriorAtCoords(at.x, at.y, at.z + 1.0)
         if building == 0 or not IsInteriorReady(building) or not floorAt(at.x, at.y, at.z, at.z) then return nil end
-        if hasRoom(at.x, at.y, at.z) or n == #stop.hall.windows then
-            local ped = makeHeld(s, at.x, at.y, at.z + 1.0, at.w, stop.hall.clerkRoom)
+        if hasRoom(at.x, at.y, at.z) or n == #s.places then
+            local ped = makeHeld(s, at.x, at.y, at.z + 1.0, at.w, s.where)
             if ped then
                 s.stands = true
-                lib.print.info(('platform %s: %s sells tickets at window %d'):format(stop.key, s.model, n))
+                lib.print.info(('platform %s: %s works at place %d, %.2f, %.2f'):format(stop.key, s.model, n, at.x, at.y))
             end
             return ped
         end
@@ -336,10 +352,14 @@ end
 local CLERK_DOES = {
     { 'watch@looking_at', 'base' }, { 'missheist_jewelleadinout', 'jh_int_outro_loop_a' }, { 'rcmjosh1', 'idle' },
 }
+local GUARD_DOES = {
+    { 'amb@world_human_stand_guard@male@base', 'base' }, { 'amb@world_human_stand_guard@male@base', 'base' }, { 'rcmjosh1', 'idle' },
+}
 
-local function clerkMoves(s, turn)
+local function staffMoves(s, turn)
     local ped, seed = s.ped, s.seed
-    local does = CLERK_DOES[SharedDice(seed, turn)(#CLERK_DOES)]
+    local does = s.does[SharedDice(seed, turn)(#s.does)]
+    if not DoesAnimDictExist(does[1]) then does = CLERK_DOES[3] end
     if lib.requestAnimDict(does[1], 3000) and DoesEntityExist(ped) then
         TaskPlayAnim(ped, does[1], does[2], 2.0, 2.0, -1, 1, 0.0, false, false, false)
         s.dict, s.anim = does[1], does[2]
@@ -361,6 +381,7 @@ local function lookAfterSeats(stop, sitters, peds, here)
                 end
             elseif DoesEntityExist(s.ped) then
                 local far = #(me - s.near)
+                inRoom(s.ped, s.room)
                 if s.shown and far > SEAT_OUT then
                     s.shown = false
                     SetEntityVisible(s.ped, false, false)
@@ -368,12 +389,15 @@ local function lookAfterSeats(stop, sitters, peds, here)
                 elseif not s.shown and far < SEAT_IN and s.dict and IsEntityPlayingAnim(s.ped, s.dict, s.anim, 3) then
                     s.shown, s.turn = true, nil
                     ShowPerson(s.ped)
+                    if s.room then
+                        lib.print.info(('platform %s: %s in view, room %d, you in room %d'):format(stop.key, s.model, GetRoomKeyFromEntity(s.ped), GetRoomKeyFromEntity(PlayerPedId())))
+                    end
                 end
                 local turn = (clock + s.seed % SIT_TURN_MS) // SIT_TURN_MS
                 if not s.stands and not IsEntityPlayingAnim(s.ped, s.dict, 'base', 3) then sit(s.ped, s.dict) end
                 if s.turn ~= turn and (s.shown or s.stands) then
                     s.turn = turn
-                    if s.stands then clerkMoves(s, turn)
+                    if s.stands then staffMoves(s, turn)
                     else TakeInHand(s.ped, SIT_DOES[SharedDice(s.seed, turn)(#SIT_DOES)]) end
                 end
                 local who = nearestPlayer(GetEntityCoords(s.ped), 5.0)
@@ -587,8 +611,14 @@ local function putThere(stop, point)
                 model = crowd.people[n], seed = seed + n * 31 }
             models[#models + 1] = crowd.people[n]
         end
-        sitters[#sitters + 1] = { make = clerkInside, near = hall.windows[1].xyz, model = hall.clerk, seed = seed + 7 }
+        sitters[#sitters + 1] = { make = staffInside, near = hall.windows[1].xyz, places = hall.windows, where = hall.clerkRoom,
+            does = CLERK_DOES, model = hall.clerk, seed = seed + 7 }
         models[#models + 1] = hall.clerk
+        for n, guard in ipairs(hall.guards) do
+            sitters[#sitters + 1] = { make = staffInside, near = guard.at.xyz, places = { guard.at }, where = hall.room,
+                does = GUARD_DOES, model = guard.model, seed = seed + 7 + n }
+            models[#models + 1] = guard.model
+        end
     end
     peds.models = models
     CrowdIsHere(models, true)
