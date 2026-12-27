@@ -34,10 +34,10 @@ local PINNED_TRACKS = { [12] = true, [13] = true, [24] = true }
 local GHOST_BRAKE_PENALTY_MS <const> = 25000
 
 
--- The big loop: 52 mph through the city, full speed once it is out of it (Damon 2026-12-26).
+-- The big loop: 35 mph through the city, full speed once it is out of it (Damon 2026-12-26).
 -- The city is the stretch from the river, through Downtown and Market Square, back to the river.
 local SPEED_ZONES = {
-    [0] = { { from = 2260, to = 3000, speed = 23.1 } },
+    [0] = { { from = 2260, to = 3000, speed = 15.6 } },
 }
 -- 66 mph. Above 30 m/s (67 mph) the game's train sync breaks for other players.
 local OPEN_SPEED = 29.5

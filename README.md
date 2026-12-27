@@ -15,7 +15,7 @@ tracking that everything here is built on. This is the Enhanced build of
 
 | | |
 |---|---|
-| **The big loop** (track 0) | 2 AERION bullet trains, half the loop apart, and 1 freight train between them. ~52 mph in the city, ~66 mph outside it |
+| **The big loop** (track 0) | 2 AERION bullet trains, half the loop apart, and 1 freight train between them. ~35 mph in the city, ~66 mph outside it |
 | **City line** (track 3) | 3 of the game's own metros, ~45 mph |
 | **Cable car** | off |
 
@@ -255,7 +255,7 @@ It must not be lower than the number of entries.
 | **The big loop** (track 0), with `prompt_train_bullet` started | 2 bullet trains that stop at stations, and 1 freight that does not. |
 | **The big loop** (track 0), without it | 2 of the game's mixed freight trains (set 2). They do not stop. |
 | **City line** (track 3) | 3 trains, the yellow Los Santos metro (the game's own), 20.1 m/s (~45 mph) |
-| **Speed on the big loop** | 23.1 m/s (~52 mph) in the city, nodes 2260 to 3000, and 29.5 m/s (~66 mph) everywhere else: `SPEED_ZONES` and `OPEN_SPEED` in `server/CTrain.lua`. The speeds in the start locations are not used on track 0. |
+| **Speed on the big loop** | 15.6 m/s (~35 mph) in the city, nodes 2260 to 3000, and 29.5 m/s (~66 mph) everywhere else: `SPEED_ZONES` and `OPEN_SPEED` in `server/CTrain.lua`. The speeds in the start locations are not used on track 0. |
 | **Speed ceiling** | 30 m/s (~67 mph) |
 | **Station dwell** | 30 s |
 | **Calling points** | 6 on the big loop (5 stations) |
@@ -448,7 +448,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
-- **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 52 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.
+- **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 35 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.
 - **20 December 2026. 2.0.3.** Small fixes. The map no longer shows station blips for Quarry, Wind Farm, Power Plant and Port Depot, which were dropped from the line. Seven metro blips had the wrong name; each now carries the name `shared/stations.lua` gives that platform. `config.variation` in `configs/metro.lua` was empty because of a wrong name; it is now the metro set number. The warning for too many metro start locations had a typo that would have raised an error; fixed. The two spare train labels in `server/main.lua` now say Metro and AERION Bullet Train and take their set numbers from `shared/variations.lua`. The model list for station announcements (`client/announce.lua`) is now read from `TrainModels`, so it holds the trains this build runs.
 - **20 December 2026. 2.0.2.** Two fixes that were running on the test server and are now in the repo. The server no longer goes on with a train a player reports when the server cannot see that train; it writes a warning and stops there. The game build is read from `sv_enforceGameBuild` as text and turned into a number, with 3258 when the setting is empty.
 - **15 December 2026. 2.0.1.** Fixed "invalid native" at `client/main.lua:478` on GTAV Enhanced, shown each time a train was created. The setting for whether a train stops for things on the track was chosen by game build number, and Enhanced reports a high build without having that native. The native is now tried, vehicle flag 43 is the way back, and if a game has neither the train keeps the game's own behaviour and says so once in the client log.
