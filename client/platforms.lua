@@ -2,8 +2,9 @@
 --
 -- The server says who waits at each stop and gives a number for the dice (server/crowd.lua). The
 -- people are local, but the dice and the server's clock are the same in every player's game, so
--- everybody sees the same people do the same things: wait, read their phone, talk in pairs, walk
--- up and down, look at who comes near and at the train, and run when there is shooting.
+-- everybody sees the same people do the same things: wait, talk in pairs, walk up and down, look at
+-- who comes near and at the train, and run when there is shooting. The small things people do while
+-- they wait, work or sit come from dps_npc (`Live`); this file says who they are and where.
 
 local OUTSIDE  = 110.0          -- metres from the stop, a station in the open
 local INSIDE   = 80.0           -- and one below ground
@@ -12,31 +13,25 @@ local FLOOR    = { 0.4, 1.9 }   -- metres above the rail a platform can be
 -- Nobody is ever seen in the air: a person is only shown standing on the floor or sitting on the seat.
 local LOOSE, HELD = 55.0, 70.0  -- metres from you: shown inside the first, hidden again beyond the second
 local SEAT_IN, SEAT_OUT = 45.0, 60.0    -- the same for people on seats
-local TURN_MS  = 26000          -- how long one thing is done
+local TURN_MS  = 26000          -- between chances to walk a few steps
+local WALKS    = 30             -- % of those chances taken
 local PAIRS    = 45             -- % chance somebody stands talking with the next person
 
 local WORLD, THINGS = 1, 16     -- what a probe can hit: the map, props
 
--- What a person does while waiting. `scenario` brings its own phone, cup or cigarette. A clip is only
--- for the upper body, over legs that stand: some of them come from people who sat.
-local UPPER_BODY = 49
-local DOES = {
-    { scenario = 'WORLD_HUMAN_STAND_MOBILE' },
-    { scenario = 'WORLD_HUMAN_STAND_MOBILE' },
-    { scenario = 'WORLD_HUMAN_STAND_IMPATIENT' },
-    { scenario = 'WORLD_HUMAN_AA_COFFEE' },
-    { scenario = 'WORLD_HUMAN_SMOKING' },
-    { walk = true }, { walk = true }, { walk = true },
-    { dict = 'watch@looking_at', clip = 'base' },
-    { dict = 'random@shop_tattoo', clip = '_idle_a' },
-    { dict = 'amb@world_human_hang_out_street@female_arms_crossed@idle_a', clip = 'idle_a', only = 'f' },
-    { dict = 'amb@world_human_hang_out_street@female_hold_arm@idle_a', clip = 'idle_a', only = 'f' },
-    { dict = 'timetable@tracy@ig_8@base', clip = 'base', only = 'f' },
-    { dict = 'amb@world_human_hang_out_street@male_c@idle_a', clip = 'idle_b', only = 'm' },
-    { dict = 'missheist_jewelleadinout', clip = 'jh_int_outro_loop_a', only = 'm' },
-    { dict = 'rcmjosh1', clip = 'idle', only = 'm' },
-}
-local TALK = { scenario = 'WORLD_HUMAN_HANG_OUT_STREET' }
+-- Who somebody is, for dps_npc: what they do while they wait follows from it.
+local WORK = { s_f_y_scrubs_01 = true, s_m_m_doctor_01 = true, s_m_m_janitor = true, s_m_m_postal_01 = true, s_m_m_ups_01 = true,
+    s_f_m_warehouse_01 = true, s_f_m_autoshop_01 = true, s_m_m_autoshop_02 = true, s_m_m_fieldworker_01 = true, s_m_m_gardener_01 = true,
+    s_m_m_lathandy_01 = true, a_m_m_mexlabor_01 = true, a_m_m_farmer_01 = true }
+local ROUGH = { s_m_y_dealer_01 = true, u_m_y_tattoo_01 = true, s_f_y_hooker_01 = true, s_f_y_hooker_03 = true, a_m_y_mexthug_01 = true, a_m_m_og_boss_01 = true }
+local function roleOf(model, time, seed)
+    local roll = SharedDice(seed, 21)(100)
+    if ROUGH[model] or model:find('^g_') then return 'hustler' end
+    if model:find('tourist') then return 'tourist' end
+    if time ~= 'day' and roll <= 60 or WORK[model] and roll <= 50 then return 'tired' end
+    if model:find('busi') or model:find('prolhost') or model:find('femaleagent') or roll <= 25 then return 'commuter' end
+    return 'waiting'
+end
 
 local standing = {}     -- [stop key] = { peds }
 
@@ -114,20 +109,14 @@ local function setDown(p)
     SetEntityHeading(p.ped, p.heading)
 end
 
-local function start(p, what)
-    p.doing = what
-    if what.scenario then
-        TaskStartScenarioInPlace(p.ped, what.scenario, 0, true)
-    elseif lib.requestAnimDict(what.dict, 2000) and DoesEntityExist(p.ped) then
-        ClearPedTasks(p.ped)
-        TaskPlayAnim(p.ped, what.dict, what.clip, 3.0, -3.0, -1, UPPER_BODY, 0.0, false, false, false)
-        RemoveAnimDict(what.dict)
-    end
+local function start(p)
+    exports.dps_npc:Live(p.ped, p.who)
 end
 
 local function goTo(p, x, y, floor)
     p.x, p.y, p.floor = x, y, floor
     p.walking = GetGameTimer() + 9000
+    exports.dps_npc:Rest(p.ped)
     ClearPedTasks(p.ped)
     TaskGoStraightToCoord(p.ped, x, y, floor + 1.0, 1.0, 9000, p.heading, 0.2)
 end
@@ -143,7 +132,6 @@ local function findRoom(p)
         if floor and math.abs(floor - p.floor) < 0.15 and hasRoom(x, y, floor, p.benches) then
             p.homeX, p.homeY, p.x, p.y, p.floor = x, y, x, y, floor
             setDown(p)
-            start(p, p.doing)
             return true
         end
     end
@@ -152,7 +140,7 @@ end
 
 -- Puts a hidden person on the floor under them, on their own feet. lookAfter shows them once they stand.
 local function land(p, floor)
-    p.floor, p.landing, p.loose = floor, GetGameTimer(), true
+    p.floor, p.landing, p.started, p.loose = floor, GetGameTimer(), false, true
     FreezeEntityPosition(p.ped, false)
     setDown(p)
 end
@@ -163,41 +151,30 @@ local function hide(p)
     p.loose, p.landing, p.walking, p.scared = false, nil, nil, nil
     p.x, p.y = p.homeX, p.homeY
     SetEntityVisible(p.ped, false, false)
+    exports.dps_npc:Rest(p.ped)
     ClearPedTasksImmediately(p.ped)
     SetBlockingOfNonTemporaryEvents(p.ped, true)
     FreezeEntityPosition(p.ped, true)
     setDown(p)
 end
 
--- The next thing this person does. The turn is a count on the server's clock.
+-- Now and then somebody walks a few steps, and back the next time. The turn is a count on the
+-- server's clock. Two people who talk stay where they are.
 local function nextThing(p, turn)
+    if p.pair or not p.loose then return end
     local roll = SharedDice(p.seed, turn)
-    if p.pair then
-        if p.doing ~= TALK then start(p, TALK) end
-        return
-    end
-    if p.loose and (math.abs(p.x - p.homeX) > 0.1 or math.abs(p.y - p.homeY) > 0.1) then
+    if math.abs(p.x - p.homeX) > 0.1 or math.abs(p.y - p.homeY) > 0.1 then
         local floor = floorAt(p.homeX, p.homeY, p.floor, p.known)
         if floor then return goTo(p, p.homeX, p.homeY, floor) end
     end
-    local what
-    for _ = 1, 6 do
-        what = DOES[roll(#DOES)]
-        if what ~= p.doing and (not what.only or what.only == p.sex) then break end
-        what = nil
+    if roll(100) > WALKS then return end
+    local x, y = beside(p, (roll(2) == 1 and 1 or -1) * roll(25, 60) / 10.0, 0.0)
+    local floor = floorAt(x, y, p.floor, p.known)
+    local z = p.floor + 0.6
+    if floor and math.abs(floor - p.floor) < 0.15 and hasRoom(x, y, floor, p.benches)
+        and not probe(p.x, p.y, z, x, y, z, WORLD + THINGS) then
+        goTo(p, x, y, floor)
     end
-    what = what or DOES[1]
-    if not what.walk then return start(p, what) end
-    if p.loose then
-        local x, y = beside(p, (roll(2) == 1 and 1 or -1) * roll(25, 60) / 10.0, 0.0)
-        local floor = floorAt(x, y, p.floor, p.known)
-        local z = p.floor + 0.6
-        if floor and math.abs(floor - p.floor) < 0.15 and hasRoom(x, y, floor, p.benches)
-            and not probe(p.x, p.y, z, x, y, z, WORLD + THINGS) then
-            return goTo(p, x, y, floor)
-        end
-    end
-    start(p, DOES[1])
 end
 
 local function nearestPlayer(at, reach)
@@ -219,17 +196,7 @@ end
 -- People on the benches. They sit the way players do on the train (client/bulletseats.lua): the
 -- game's own chair animation, the body put on the seat. A bench is only in the game close by, so
 -- each person sits down once theirs is there.
-local SIT = { m = 'amb@prop_human_seat_chair@male@generic@base', f = 'amb@prop_human_seat_chair@female@proper@base' }
 local SIT_BACK = 0.09       -- metres the animation sits further forward than the seat
-local SIT_TURN_MS = 40000
-local SIT_DOES = { 'text', 'text', 'book', 'call', 'coffee', 'sit', 'sit', 'sit' }
-
-local function sit(ped, dict)
-    if lib.requestAnimDict(dict, 3000) and DoesEntityExist(ped) then
-        TaskPlayAnim(ped, dict, 'base', 8.0, 8.0, -1, 1, 0.0, false, false, false)
-        RemoveAnimDict(dict)
-    end
-end
 
 -- Somebody held still inside a building is only drawn once the game knows which room they are in.
 local function inRoom(ped, room)
@@ -268,12 +235,8 @@ local function makeHeld(s, x, y, z, w, room)
 end
 
 local function sitHere(s, x, y, seat, w, room)
-    local ped = makeHeld(s, x, y, seat, w, room)
-    if ped then
-        s.dict, s.anim = SIT[IsPedMale(ped) and 'm' or 'f'], 'base'
-        sit(ped, s.dict)
-    end
-    return ped
+    s.role = 'seated'
+    return makeHeld(s, x, y, seat, w, room)
 end
 
 local function seatSomebody(stop, s)
@@ -342,7 +305,6 @@ local function staffInside(stop, s)
         if hasRoom(at.x, at.y, at.z) or n == #s.places then
             local ped = makeHeld(s, at.x, at.y, at.z + 1.0, at.w, s.where)
             if ped then
-                s.stands = true
                 lib.print.info(('platform %s: %s works at place %d, %.2f, %.2f'):format(stop.key, s.model, n, at.x, at.y))
             end
             return ped
@@ -350,27 +312,9 @@ local function staffInside(stop, s)
     end
 end
 
-local CLERK_DOES = {
-    { 'watch@looking_at', 'base' }, { 'missheist_jewelleadinout', 'jh_int_outro_loop_a' }, { 'rcmjosh1', 'idle' },
-}
-local GUARD_DOES = {
-    { 'amb@world_human_stand_guard@male@base', 'base' }, { 'amb@world_human_stand_guard@male@base', 'base' }, { 'rcmjosh1', 'idle' },
-}
-
-local function staffMoves(s, turn)
-    local ped, seed = s.ped, s.seed
-    local does = s.does[SharedDice(seed, turn)(#s.does)]
-    if not DoesAnimDictExist(does[1]) then does = CLERK_DOES[3] end
-    if lib.requestAnimDict(does[1], 3000) and DoesEntityExist(ped) then
-        TaskPlayAnim(ped, does[1], does[2], 2.0, 2.0, -1, UPPER_BODY, 0.0, false, false, false)
-        s.dict, s.anim = does[1], does[2]
-        RemoveAnimDict(does[1])
-    end
-end
-
 local function lookAfterSeats(stop, sitters, peds, here)
     while here() do
-        local me, clock = GetEntityCoords(PlayerPedId()), GetNetworkTimeAccurate()
+        local me = GetEntityCoords(PlayerPedId())
         for _, s in ipairs(sitters) do
             if not s.ped then
                 if #(me - s.near) < SEAT_IN then
@@ -384,22 +328,19 @@ local function lookAfterSeats(stop, sitters, peds, here)
                 local far = #(me - s.near)
                 inRoom(s.ped, s.room)
                 if s.shown and far > SEAT_OUT then
-                    s.shown = false
+                    s.shown, s.living = false, false
                     SetEntityVisible(s.ped, false, false)
-                    PutAway(s.ped)
-                elseif not s.shown and far < SEAT_IN and s.dict and IsEntityPlayingAnim(s.ped, s.dict, s.anim, 3) then
-                    s.shown, s.turn = true, nil
-                    ShowPerson(s.ped)
-                    if s.room or s.stands then
-                        lib.print.info(('platform %s: %s in view, room %d, you in room %d'):format(stop.key, s.model, GetRoomKeyFromEntity(s.ped), GetRoomKeyFromEntity(PlayerPedId())))
+                    exports.dps_npc:Rest(s.ped)
+                elseif not s.shown and far < SEAT_IN then
+                    if not s.living then
+                        s.living = exports.dps_npc:Live(s.ped, { role = s.role, seed = s.seed })
+                    elseif exports.dps_npc:IsLiving(s.ped) then
+                        s.shown = true
+                        ShowPerson(s.ped)
+                        if s.room or s.role ~= 'seated' then
+                            lib.print.info(('platform %s: %s in view, room %d, you in room %d'):format(stop.key, s.model, GetRoomKeyFromEntity(s.ped), GetRoomKeyFromEntity(PlayerPedId())))
+                        end
                     end
-                end
-                local turn = (clock + s.seed % SIT_TURN_MS) // SIT_TURN_MS
-                if not s.stands and not IsEntityPlayingAnim(s.ped, s.dict, 'base', 3) then sit(s.ped, s.dict) end
-                if s.turn ~= turn and (s.shown or s.stands) then
-                    s.turn = turn
-                    if s.stands then staffMoves(s, turn)
-                    else TakeInHand(s.ped, SIT_DOES[SharedDice(s.seed, turn)(#SIT_DOES)]) end
                 end
                 local who = nearestPlayer(GetEntityCoords(s.ped), 5.0)
                 if who then TaskLookAtEntity(s.ped, who, 2500, 2048, 3) end
@@ -428,14 +369,18 @@ local function lookAfter(stop, people, here)
                 if p.landing then
                     local low = GetEntityCoords(ped).z - p.floor
                     if low > 0.85 and low < 1.12 and not IsEntityInAir(ped) then
-                        -- standing: now they may be seen, doing what this turn of the clock says
-                        p.landing, p.turn = nil, (clock + p.offset) // TURN_MS
-                        p.doing = nil
-                        nextThing(p, p.turn)
-                        SetBlockingOfNonTemporaryEvents(ped, false)
-                        ShowPerson(ped)
-                    else
-                        if GetGameTimer() - p.landing > 3000 then again = again + 1 hide(p) end
+                        -- standing: they may be seen as soon as they are at ease
+                        if not p.started then
+                            p.started = true
+                            start(p)
+                        elseif exports.dps_npc:IsLiving(ped) then
+                            p.landing, p.turn = nil, (clock + p.offset) // TURN_MS
+                            SetBlockingOfNonTemporaryEvents(ped, false)
+                            ShowPerson(ped)
+                        end
+                    end
+                    if p.landing then
+                        if GetGameTimer() - p.landing > 5000 then again = again + 1 hide(p) end
                         goto nextPerson
                     end
                 elseif p.scared then
@@ -443,6 +388,7 @@ local function lookAfter(stop, people, here)
                     if far > HELD then hide(p) end
                 elseif p.loose and IsPedFleeing(ped) then
                     p.scared = true
+                    exports.dps_npc:Rest(ped)
                 elseif p.loose and far > HELD then
                     hide(p)
                 elseif not p.loose then
@@ -473,11 +419,10 @@ local function lookAfter(stop, people, here)
                     if p.walking then
                         if away < 0.45 or GetGameTimer() > p.walking then
                             p.walking = nil
-                            start(p, p.pair and TALK or DOES[SharedDice(p.seed, p.turn or 0, 1)(5)])
+                            start(p)
                         end
                     elseif away > 4.0 then
                         setDown(p)      -- fell or was pushed right off the platform
-                        start(p, p.doing)
                     elseif away > 0.9 then
                         goTo(p, p.x, p.y, p.floor)
                     end
@@ -569,9 +514,9 @@ local function putThere(stop, point)
                 local x, y = beside(p, 1.0, 0.0)
                 local floor = floorAt(x, y, p.floor, stop.floor)
                 if floor and math.abs(floor - p.floor) < 0.15 then
-                    p.pair, p.heading = true, (s.w - 90.0) % 360.0
+                    p.pair, p.heading = 1, (s.w - 90.0) % 360.0
                     plan[#plan + 1] = { seed = seed + i + 1000, facing = s.w, heading = (s.w + 90.0) % 360.0,
-                        homeX = x, homeY = y, floor = floor, known = stop.floor, benches = stop.benches, offset = p.offset, pair = true }
+                        homeX = x, homeY = y, floor = floor, known = stop.floor, benches = stop.benches, offset = p.offset, pair = 2 }
                 end
             end
         end
@@ -613,11 +558,11 @@ local function putThere(stop, point)
             models[#models + 1] = crowd.people[n]
         end
         sitters[#sitters + 1] = { make = staffInside, near = hall.windows[1].xyz, places = hall.windows, where = hall.clerkRoom,
-            does = CLERK_DOES, model = hall.clerk, seed = seed + 7 }
+            role = 'clerk', model = hall.clerk, seed = seed + 7 }
         models[#models + 1] = hall.clerk
         for n, guard in ipairs(hall.guards) do
             sitters[#sitters + 1] = { make = staffInside, near = guard.at.xyz, places = { guard.at }, where = not guard.outside and hall.room or nil,
-                does = GUARD_DOES, model = guard.model, seed = seed + 7 + n }
+                role = 'guard', model = guard.model, seed = seed + 7 + n }
             models[#models + 1] = guard.model
         end
     end
@@ -634,9 +579,11 @@ local function putThere(stop, point)
             peds[#peds + 1] = ped
             SetEntityVisible(ped, false, false)
             FreezeEntityPosition(ped, true)
-            p.ped, p.x, p.y, p.doing = ped, p.homeX, p.homeY, DOES[1]
+            p.ped, p.x, p.y = ped, p.homeX, p.homeY
+            -- the two of a pair share one seed, so that one listens while the other speaks
+            p.who = p.pair and { role = 'talker', seed = p.pair == 2 and p.seed - 1000 or p.seed, side = p.pair }
+                or { role = roleOf(models[n], crowd.time, p.seed), seed = p.seed }
             setDown(p)
-            p.sex = IsPedMale(ped) and 'm' or 'f'
             DressPerson(ped, SharedDice(p.seed, 7))
             SetEntityInvincible(ped, true)
             SetBlockingOfNonTemporaryEvents(ped, true)

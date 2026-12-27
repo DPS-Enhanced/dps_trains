@@ -89,8 +89,8 @@ tracking that everything here is built on. This is the Enhanced build of
   twice: trains and platforms never share a person, two trains do not, and neither do
   two platforms close together. The game's own street people of the same model, and
   its homeless people, are kept away while you are near.
-- They wait like people do: phone, coffee, arms crossed, a look at the watch, a few
-  steps up and down, talking in pairs. They look at who comes near and at the train,
+- They wait like people do, and never hold one pose: each has a role, and does small
+  things once with a rest in between (`dps_npc`). Some walk a few steps, some talk in pairs. They look at who comes near and at the train,
   and run from shooting. Riders read, call or drink. The moves go by the server's
   clock, so all players see the same. At Sandy Shores they stand on
   its low platform and sit on the benches; its measures are in `server/crowd.lua`.
@@ -153,13 +153,14 @@ their doors and wait. A player can plan a trip across the map without a car.
 
 ## One resource, and what it works with
 
-The railway is one resource. It needs `ox_lib` and nothing else. Boarding,
+The railway is one resource. It needs `ox_lib` and `dps_npc`. Boarding,
 riding, the Transit phone app, the bucket fix and the platform fence fix are
 all inside it.
 
 | Works with | Needed? | What it adds |
 |---|---|---|
 | `ox_lib` | required | |
+| `dps_npc` | required, 0.2.0 or newer | how the people at the stations behave |
 | `streak_train` | optional | the Streak passenger trains on the big loop, with one freight. Without it the big loop runs 2 freight trains. |
 | `prompt_train_bullet` | optional | bullet trains on the big loop, with one freight, in place of the Streak |
 | `sd-phone` | optional | the Transit app on the phone |
@@ -167,7 +168,7 @@ all inside it.
 | `dps-voice` | optional | spoken station announcements |
 | `ox_target` | optional | "Drive Train" and "Sit in Seat" on the third eye |
 
-**On its own.** With `ox_lib` you get three metros on the city line and two of
+**On its own.** With `ox_lib` and `dps_npc` you get three metros on the city line and two of
 the game's freight trains on the big loop. The metros stop at stations and open
 their doors. The freight passes stations and keeps its doors shut. Every train
 carries an NPC driver. Small station blips show on the map. Staff get
@@ -215,6 +216,7 @@ runs there.
 | Server artifact | **10188 or newer** |
 | OneSync | **required**, declared in the manifest |
 | `ox_lib` | required, 3.21.0 or newer |
+| `dps_npc` | required, 0.2.0 or newer |
 | `sd-phone` | only for the Transit app |
 | `sv_entityLockdown` | `inactive`, unless the server has the `CREATE_TRAIN` native |
 
@@ -229,11 +231,12 @@ see [How a train actually works](#how-a-train-actually-works).
 
 1. **Put `dps_trains`** into your resources folder.
 
-2. **Start it after `ox_lib`**, and after the passenger train pack if you run
+2. **Start it after `ox_lib` and `dps_npc`**, and after the passenger train pack if you run
    one:
 
    ```cfg
    ensure ox_lib
+   ensure dps_npc
    ensure prompt_train_bullet   # optional
    ensure dps_trains
    ```
@@ -472,6 +475,8 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.9.1.** The crowds follow the clock players see. It starts at 7:00 with every server start; the night crowd came by day before.
+- **27 December 2026. 2.9.0.** Nobody holds one pose any more. Everybody at a station has a role (commuter, tired worker, tourist, hustler, clerk, guard) and does small things once: looks down the track, checks the time, reads a message and puts the phone away, rubs an eye. Two people who talk take turns. The behaviour is in [dps_npc](https://github.com/DPS-Enhanced/dps_npc) 0.2.0, which is now needed. Not yet seen in game.
 - **27 December 2026. 2.8.1.** Standing people keep their legs straight in every pose, and the guard outside Sandy Shores station can be seen.
 - **27 December 2026. 2.8.0.** Crowds follow the time of day, at every stop and on every train: busy by day, about half as many from 19:00, and one to three rough types from 23:00 to 6:00. The hours and numbers are in `data/crowds.lua`. Staff stay all night. Not yet seen in game.
 - **27 December 2026. 2.7.5.** Two security guards inside the Sandy Shores station. Not yet seen in game.
