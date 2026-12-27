@@ -156,23 +156,37 @@ local function letGo()
         seat = nil
         TriggerServerEvent('dps_trains:leaveSeat')
     end
-    if IsEntityAttached(ped) then DetachEntity(ped, true, true) end
+    if IsEntityAttached(ped) then
+        DetachEntity(ped, true, false)
+        SetEntityCollision(ped, true, true)
+    end
     if not IsEntityDead(ped) then ClearPedTasks(ped) end
 end
 
--- Back on your own feet in the aisle, moving with the train.
+-- Back on your own feet in the aisle, moving with the train. The floor has to hold you: for a
+-- second and a half your height in the car is watched, and a rider who drops is caught and put
+-- back in the aisle. Returns false if the floor never held.
+local FELL    = 0.35      -- metres below standing height that counts as falling
+local RELEASE = { { true, false }, { false, false }, { true, true } }     -- ways to let go, in order
+
 local function standFree(ped, car, aisle)
-    for _ = 1, 3 do
+    for try, way in ipairs(RELEASE) do
         local speed = GetEntityVelocity(car)
-        DetachEntity(ped, true, true)
+        DetachEntity(ped, way[1], way[2])
+        SetEntityCollision(ped, true, true)
         ClearPedTasks(ped)
         SetEntityVelocity(ped, speed.x, speed.y, speed.z)
-        Wait(300)
-        if not DoesEntityExist(car) or BulletCarAt(GetEntityCoords(ped)) then return end
+        local start, low = GetGameTimer(), 0.0
+        while DoesEntityExist(car) and not IsEntityDead(ped) and low < FELL and GetGameTimer() - start < 1500 do
+            Wait(0)
+            low = math.max(low, aisle.z - whereIs(ped, car).z)
+        end
+        lib.print.info(('bullet train: stood up, try %d, %.1f m/s, lowest %.2f m below standing'):format(try, #speed, low))
+        if low < FELL then return true end
         hold(ped, car, aisle)
         Wait(100)
     end
-    DetachEntity(ped, true, true)
+    return false
 end
 
 local function sitDown(car, engine, index, n, coach)
@@ -220,7 +234,13 @@ local function standUp()
     local s = seat
     local aisle = vec4(0.0, s.front.y, s.front.z, s.front.w)
     if chairMove(ped, s.moves.dict .. 'exit', s.moves.exit, s.at, s.front) and walkTo(ped, s.front, aisle) then
-        standFree(ped, s.car, aisle)
+        if not standFree(ped, s.car, aisle) and stillGood(ped) then
+            -- never through the floor: back in the seat
+            hold(ped, s.car, s.at)
+            TaskPlayAnim(ped, s.moves.dict .. 'base', 'base', 4.0, 4.0, -1, 1, 0.0, false, false, false)
+            lib.notify({ description = 'You can not stand up right now. Try again at the station.', type = 'error' })
+            return
+        end
     end
     letGo()
 end
