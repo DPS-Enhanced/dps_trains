@@ -472,6 +472,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.8.1.** Standing people keep their legs straight in every pose, and the guard outside Sandy Shores station can be seen.
 - **27 December 2026. 2.8.0.** Crowds follow the time of day, at every stop and on every train: busy by day, about half as many from 19:00, and one to three rough types from 23:00 to 6:00. The hours and numbers are in `data/crowds.lua`. Staff stay all night. Not yet seen in game.
 - **27 December 2026. 2.7.5.** Two security guards inside the Sandy Shores station. Not yet seen in game.
 - **27 December 2026. 2.7.4.** Nobody floats or drops in any more: people at every stop, on every seat and on the trains are placed out of sight and only shown once they stand on the floor or sit. Not yet seen in game.
