@@ -11,9 +11,38 @@ return {
     -- hour has come counts. stand, bench and hall: from and to how many at one stop, on its feet, on
     -- the benches and inside. car: the same for each carriage. riders: for a whole train instead.
     times = {
-        { name = 'late',    from = 23, till = 6,  rough = 90, stand = { 1, 3 }, seated = { stand = { 1, 1 }, bench = { 0, 1 }, hall = { 0, 1 } }, riders = { 1, 3 } },
+        { name = 'late',    from = 23, till = 6,  rough = 90, stand = { 2, 4 }, seated = { stand = { 1, 2 }, bench = { 1, 1 }, hall = { 1, 2 } }, riders = { 1, 3 } },
         { name = 'evening', from = 19, till = 23, rough = 25, stand = { 2, 4 }, bench = { 1, 3 }, hall = { 2, 3 }, car = { 0, 2 } },
         { name = 'day',     from = 6,  till = 19, rough = 0,  stand = { 3, 7 }, bench = { 3, 5 }, hall = { 4, 6 } },
+    },
+
+    -- One stop's own hours. The two platforms of the big Los Santos station: `stand` and `bench` are for each
+    -- platform (never fewer than 7 together), `hall` is inside (never fewer than 10). Damon 2026-12-27.
+    stopTimes = {
+        ['0:2357'] = {
+            { name = 'late',    from = 23, till = 6,  rough = 70, stand = { 4, 5 }, bench = { 3, 4 }, hall = { 10, 12 } },
+            { name = 'rush',    from = 6,  till = 9,  rough = 0,  stand = { 8, 9 }, bench = { 4, 5 }, hall = { 20, 22 } },
+            { name = 'day',     from = 9,  till = 16, rough = 0,  stand = { 6, 7 }, bench = { 3, 4 }, hall = { 14, 16 } },
+            { name = 'rush',    from = 16, till = 19, rough = 0,  stand = { 8, 9 }, bench = { 4, 5 }, hall = { 20, 22 } },
+            { name = 'evening', from = 19, till = 23, rough = 35, stand = { 5, 6 }, bench = { 3, 4 }, hall = { 12, 13 } },
+        },
+    },
+    sameHours = { ['0:2925'] = '0:2357' },
+    -- Our own add-on people, two of them inside at a time (seen in their photos: whole and dressed).
+    ours = {
+        ['0:2357'] = { 'csb_denise_friend', 'u_f_y_hotposh_01', 'u_f_y_jewelass_01', 'u_f_y_poppymich' },
+    },
+
+    -- A stop's own hours, by area; used instead of `times`. roughMost: no more than this many of them.
+    -- Paleto Bay lives by its commuters: busy in the morning and when they come home, calm at night.
+    areaTimes = {
+        paleto = {
+            { name = 'late',    from = 23, till = 6,  rough = 25, roughMost = 1, stand = { 1, 2 }, bench = { 1, 2 }, hall = { 2, 3 } },
+            { name = 'rush',    from = 6,  till = 9,  rough = 0,  stand = { 5, 8 }, bench = { 4, 6 }, hall = { 6, 8 } },
+            { name = 'day',     from = 9,  till = 17, rough = 0,  stand = { 2, 4 }, bench = { 2, 3 }, hall = { 3, 5 } },
+            { name = 'rush',    from = 17, till = 19, rough = 0,  stand = { 5, 8 }, bench = { 4, 6 }, hall = { 6, 8 } },
+            { name = 'evening', from = 19, till = 23, rough = 0,  stand = { 2, 3 }, bench = { 1, 3 }, hall = { 3, 4 } },
+        },
     },
 
     -- Late at night. Hard faces, but dressed: no masks, no bare chests, nobody who lives on the street.
@@ -24,7 +53,7 @@ return {
                 'a_m_m_eastsa_02', 's_m_y_dealer_01', 'g_m_m_armgoon_01', 'g_m_y_mexgoon_01' },
         },
         city = {
-            women = { 'g_f_y_ballas_01', 'g_f_y_families_01', 'g_f_y_vagos_01', 'g_f_importexport_01', 's_f_y_hooker_01', 's_f_y_hooker_03', 'a_f_y_soucent_02', 'a_f_y_eastsa_01' },
+            women = { 'g_f_y_ballas_01', 'g_f_y_families_01', 'g_f_y_vagos_01', 'g_f_importexport_01', 'a_f_y_soucent_02', 'a_f_y_eastsa_01' },
             men = { 'g_m_y_ballaeast_01', 'g_m_y_ballaorig_01', 'g_m_y_famca_01', 'g_m_y_famdnf_01', 'g_m_y_famfor_01', 'g_m_y_korean_01', 'g_m_y_korean_02', 'g_m_y_korlieut_01',
                 'g_m_m_chigoon_01', 'g_m_m_chigoon_02', 'g_m_y_azteca_01', 'g_m_y_mexgoon_02', 'g_m_y_salvagoon_03', 'g_m_y_strpunk_01', 'g_m_y_strpunk_02', 'g_m_y_armgoon_02',
                 'g_m_m_casrn_01', 'a_m_m_og_boss_01', 'a_m_y_mexthug_01', 'a_m_y_soucent_02', 's_m_y_dealer_01', 'u_m_y_tattoo_01', 'g_m_m_armgoon_01', 'a_m_m_eastsa_02' },

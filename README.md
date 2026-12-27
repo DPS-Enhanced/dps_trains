@@ -94,6 +94,8 @@ tracking that everything here is built on. This is the Enhanced build of
   and run from shooting. Riders read, call or drink. The moves go by the server's
   clock, so all players see the same. At Sandy Shores they stand on
   its low platform and sit on the benches; its measures are in `server/crowd.lua`.
+- Paleto Bay has its own hours (`areaTimes` in `data/crowds.lua`), and people who walk
+  about in the hall (`client/hall.lua`). Their places and paths are in `server/crowd.lua`.
 - **The Transit phone app is built in** (`client/transitapp.lua` and
   `web/transit/`, was `dps-transitapp`). It is an sd-phone app now, not
   lb-phone, drawn in the DPS look and following the phone's light or dark
@@ -160,7 +162,7 @@ all inside it.
 | Works with | Needed? | What it adds |
 |---|---|---|
 | `ox_lib` | required | |
-| `dps_npc` | required, 0.2.0 or newer | how the people at the stations behave |
+| `dps_npc` | required, 0.3.0 or newer | how the people at the stations behave |
 | `streak_train` | optional | the Streak passenger trains on the big loop, with one freight. Without it the big loop runs 2 freight trains. |
 | `prompt_train_bullet` | optional | bullet trains on the big loop, with one freight, in place of the Streak |
 | `sd-phone` | optional | the Transit app on the phone |
@@ -216,7 +218,7 @@ runs there.
 | Server artifact | **10188 or newer** |
 | OneSync | **required**, declared in the manifest |
 | `ox_lib` | required, 3.21.0 or newer |
-| `dps_npc` | required, 0.2.0 or newer |
+| `dps_npc` | required, 0.3.0 or newer |
 | `sd-phone` | only for the Transit app |
 | `sv_entityLockdown` | `inactive`, unless the server has the `CREATE_TRAIN` native |
 
@@ -475,6 +477,12 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.11.0.** The big Los Santos station is staffed and full: customer service at the ticket desk, two guards, a cleaner, travellers at the ticket machines, people in groups and alone on both floors, and people on the benches inside and on both platforms. Never fewer than 10 inside and 7 on each platform, up to 22 and 14 in the rush; rough company late at night. Two of our own add-on people (dps_extrapeds) are inside at a time. Its hours are `stopTimes` in `data/crowds.lua`. Not yet seen in game.
+- **27 December 2026. 2.10.4.** At Los Santos the northbound train opens its doors on the left, where its platform is; it opened them towards the other track. People wait on that platform now too. Not yet seen in game.
+- **27 December 2026. 2.10.3.** The whole hall of the Los Santos station is closed to the game's own people, who ran about in it and into the walls. At every station they now fade out even when you look at them, and the game makes none in the hall nearest to you. Not yet seen in game.
+- **27 December 2026. 2.10.2.** A station holds only the people we chose. The game's own street people are kept off its benches, machines and platforms, at every stop: they gave the same face many times over, and bare chests. Not yet seen in game.
+- **27 December 2026. 2.10.1.** Two guards at Paleto Bay, each at a fixed post: one inside by the doors, one outside. Not yet seen in game.
+- **27 December 2026. 2.10.0.** Paleto Bay station is staffed and used: customer service at the round desk, a guard on his round, somebody who sweeps the hall, and travellers who buy tickets at the machines, read the board and get a coffee. People sit on the benches inside and out. It is busy when commuters leave and come home (6:00 to 9:00 and 17:00 to 19:00), and calm at night. No stop has only one person at night any more. Needs dps_npc 0.3.0. Not yet seen in game.
 - **27 December 2026. 2.9.1.** The crowds follow the clock players see. It starts at 7:00 with every server start; the night crowd came by day before.
 - **27 December 2026. 2.9.0.** Nobody holds one pose any more. Everybody at a station has a role (commuter, tired worker, tourist, hustler, clerk, guard) and does small things once: looks down the track, checks the time, reads a message and puts the phone away, rubs an eye. Two people who talk take turns. The behaviour is in [dps_npc](https://github.com/DPS-Enhanced/dps_npc) 0.2.0, which is now needed. Not yet seen in game.
 - **27 December 2026. 2.8.1.** Standing people keep their legs straight in every pose, and the guard outside Sandy Shores station can be seen.

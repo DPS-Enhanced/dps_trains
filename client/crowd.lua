@@ -145,3 +145,116 @@ CreateThread(function()
         end
     end
 end)
+
+-- ============================================
+-- A station holds only the people we chose
+-- ============================================
+-- The game puts its own people on benches and at machines: the same face again and again, some with
+-- no shirt on, and indoors they run into the walls. They are kept out while you are near; police, medics and anybody in a car may pass.
+local ours = {}     -- [stop key] = { spots =, inside =, blocks =, since =, out = }
+local SERVES = { [6] = true, [20] = true, [21] = true, [27] = true, [29] = true }
+
+function StationIsOurs(key, stop)
+    local old = ours[key]
+    if old then
+        ours[key] = nil
+        for _, id in ipairs(old.blocks) do RemoveScenarioBlockingArea(id, false) end
+    end
+    if not stop then return end
+    local s = { spots = {}, blocks = {}, out = 0 }
+    for _, list in ipairs({ stop.spots, stop.benches or {} }) do
+        for _, at in ipairs(list) do s.spots[#s.spots + 1] = vec3(at.x, at.y, at.z) end
+    end
+    local hall = stop.hall
+    s.inside = hall and (hall.middle or hall.windows and hall.windows[1].xyz)
+    local function block(low, high)
+        s.blocks[#s.blocks + 1] = AddScenarioBlockingArea(low.x, low.y, low.z, high.x, high.y, high.z, false, true, true, false)
+    end
+    if stop.building then
+        -- with the steps and doors around it
+        s.low, s.high = stop.building.low - vec3(4.0, 4.0, 1.0), stop.building.high + vec3(4.0, 4.0, 1.0)
+        s.inside = (stop.building.low + stop.building.high) / 2
+    elseif s.inside then
+        s.low, s.high = s.inside - vec3(17.0, 17.0, 3.0), s.inside + vec3(17.0, 17.0, 5.0)
+    end
+    s.box = stop.building ~= nil        -- the box is the building itself, not only around it
+    if s.low then block(s.low, s.high) end
+    for first = 1, #s.spots, 12 do
+        local low, high = s.spots[first], s.spots[first]
+        for n = first + 1, math.min(first + 11, #s.spots) do
+            local at = s.spots[n]
+            low = vec3(math.min(low.x, at.x), math.min(low.y, at.y), math.min(low.z, at.z))
+            high = vec3(math.max(high.x, at.x), math.max(high.y, at.y), math.max(high.z, at.z))
+        end
+        block(low - vec3(3.0, 3.0, 3.0), high + vec3(3.0, 3.0, 4.0))
+    end
+    ours[key] = s
+end
+
+-- Gone at once when nobody looks, else quickly faded.
+local going = {}
+local function sendAway(ped, seen)
+    going[ped] = true
+    SetEntityAsMissionEntity(ped, true, true)
+    CreateThread(function()
+        for alpha = 204, 0, -51 do
+            if not seen or not DoesEntityExist(ped) then break end
+            SetEntityAlpha(ped, alpha, false)
+            Wait(60)
+        end
+        if DoesEntityExist(ped) then DeleteEntity(ped) end
+        going[ped] = nil
+    end)
+end
+
+local function isIn(s, ped, at, building)
+    if building ~= 0 and GetInteriorFromEntity(ped) == building then return true end
+    if s.box and at.x > s.low.x and at.x < s.high.x and at.y > s.low.y and at.y < s.high.y and at.z > s.low.z and at.z < s.high.z then return true end
+    for _, spot in ipairs(s.spots) do
+        if #(at - spot) < 5.0 then return true end
+    end
+    return false
+end
+
+CreateThread(function()
+    local closed        -- the hall where the game makes nobody; it can keep one place at a time
+    while true do
+        Wait(next(ours) and 400 or 2500)
+        local mine = PlayerPedId()
+        local me = GetEntityCoords(mine)
+        local near, best
+        for _, s in pairs(ours) do
+            local far = s.low and #(me - s.inside)
+            if far and (not best or far < best) then near, best = s, far end
+        end
+        if near ~= closed then
+            ClearPedNonCreationArea()
+            if near then SetPedNonCreationArea(near.low.x, near.low.y, near.low.z, near.high.x, near.high.y, near.high.z) end
+            closed = near
+        end
+        for key, s in pairs(ours) do
+            local building = s.inside and GetInteriorAtCoords(s.inside.x, s.inside.y, s.inside.z + 1.0) or 0
+            for _, ped in ipairs(GetGamePool('CPed')) do
+                local kind = not IsPedAPlayer(ped) and GetEntityPopulationType(ped) or 0
+                if kind >= 2 and kind <= 5 and not going[ped] and IsPedHuman(ped) and not SERVES[GetPedType(ped)] and not IsPedInAnyVehicle(ped, true)
+                    and (not NetworkGetEntityIsNetworked(ped) or NetworkHasControlOfEntity(ped)) then
+                    local at = GetEntityCoords(ped)
+                    if isIn(s, ped, at, building) then
+                        local model = GetEntityModel(ped)
+                        sendAway(ped, #(at - me) < 40.0 and IsEntityOnScreen(ped))
+                        s.out = s.out + 1
+                        if s.out <= 12 then
+                            lib.print.info(('station %s: one of the game\'s own people sent away, model %s, at %.1f, %.1f'):format(key, model, at.x, at.y))
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+AddEventHandler('onResourceStop', function(res)
+    if res ~= GetCurrentResourceName() then return end
+    for key in pairs(ours) do StationIsOurs(key) end
+    ClearPedNonCreationArea()
+end)
