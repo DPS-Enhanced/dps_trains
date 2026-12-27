@@ -1089,7 +1089,7 @@ local STATION_NAMES = {
         -- Roughly 250m apart at Downtown and 50m at Quarry - the same station,
         -- opposite platforms. Naming them by direction tells a passenger which
         -- way the train is going; east/west would be meaningless here.
-        [462] = 'Lumber Mill', [659] = 'Paleto Bay',   -- DPS 2026-11-12: was 651; the stop is node 659 (data/tracks-0.lua)
+        [659] = 'Paleto Bay',   -- DPS 2026-11-12: was 651; the stop is node 659 (data/tracks-0.lua)
         [1481] = 'Quarry (Southbound)',
         [1555] = 'Wind Farm',                 -- skipped, see config.skipStations
         [1701] = 'Power Plant',

@@ -279,9 +279,9 @@ These are the stops on the big loop for trains that stop there, which is the
 passenger trains. Node numbers are from `data/tracks-0.lua`.
 
 ```
- 462  Lumber Mill                 2792  Market Square (northbound only)
- 659  Paleto Bay                  2925  Downtown LS (Northbound)
-2357  Downtown LS (Southbound)    4153  Sandy Shores
+ 659  Paleto Bay                  2792  Market Square (northbound only)
+2357  Downtown LS (Southbound)    2925  Downtown LS (Northbound)
+4153  Sandy Shores
 ```
 
 Downtown LS appears twice because the line calls at it **in both
@@ -371,7 +371,7 @@ imperceptible, because staged braking has the train at ~3 m/s by then. A cruise
 target of zero does not stop a moving train. That single fact caused station
 stops, headway holds and bunching to fail simultaneously.
 
-**Station coordinates sit well off the rails**: 51 m at Lumber Mill, 76 m at
+**Station coordinates sit well off the rails**: 76 m at
 Davis Interchange Northbound even at closest approach. A pure distance test for
 "at the platform" is unreachable at some stops, so the trigger also matches the
 station **node**, within **1 node** and only on the approach side (was 5 nodes
@@ -457,7 +457,8 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
-- **27 December 2026. 2.3.1.** The bullet train's last car has its back wall, the loading ramp. Doors open on the left at Lumber Mill and on both sides at Paleto Bay. The seats know each car by its model number, not its name, because `[E] Sit` did not work in game. Not yet seen in game.
+- **27 December 2026. 2.3.2.** Passenger trains no longer stop at Lumber Mill. It is off the map, the arrivals board and the announcements too.
+- **27 December 2026. 2.3.1.** The bullet train's last car has its back wall, the loading ramp. Doors open on both sides at Paleto Bay. The seats know each car by its model number, not its name, because `[E] Sit` did not work in game. Not yet seen in game.
 - **27 December 2026. 2.3.0.** On the bullet train you walk on, pick a seat, sit down and stand up again, and walk off. `[E] Board Train` is gone there. Riders no longer vanish when the train leaves a station that has an inside. The metro is unchanged. Not yet seen in game.
 - **27 December 2026. 2.2.1.** The bullet train's doors open on the station's own side at every stop. At Sandy Shores the train now pulls further in, so the passenger cars stand in the station.
 - **26 December 2026. 2.2.0.** The bullet train has the big loop, with doors, seats and lamps (`client/bullet.lua`). Trains there run at 66 mph outside the city and 35 mph in it. Trains ease off behind the one ahead, and the freight paces itself. On the big loop the doors shut 3 seconds before a train leaves. The city line is unchanged. Not yet seen in game.

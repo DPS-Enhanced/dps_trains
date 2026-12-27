@@ -1,7 +1,6 @@
 -- DPS: map blips for train stations (train blips themselves stay hidden)
 local STATIONS = {
     -- names MATCH the Transit phone app exactly
-    { name = 'Lumber Mill',       coords = vec3(-446.82, 5362.51, 80.67) },
     { name = 'Paleto Bay',        coords = vec3(111.85, 6317.60, 30.69) },
     -- stop deleted 2026-09-29: { name = 'Downtown',          coords = vec3(669.27, -1104.79, 22.74) },
     { name = 'Downtown LS',       coords = vec3(707.66, -571.31, 26.30) },

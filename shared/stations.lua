@@ -32,7 +32,6 @@ Stations = {
 
     --- Country mainline (track 0). Downtown is here twice: the trains stop at it in both
     --- directions, at two platforms about 350 ft apart.
-    { line = 'country', name = 'Lumber Mill',              coords = vec3(-446.82, 5362.51, 80.67) },
     { line = 'country', name = 'Paleto Bay',               coords = vec3(183.54, 6357.59, 31.72) },
     -- DROPPED 2026-11-02 (Damon: 5 ELRT stops): { line = 'country', name = 'The Quarry',               coords = vec3(2610.66, 2928.04, 39.84) },
     -- DROPPED 2026-11-02 (Damon: 5 ELRT stops): { line = 'country', name = 'Wind Farm',                coords = vec3(2450.27, 2482.35, 41.07) },
