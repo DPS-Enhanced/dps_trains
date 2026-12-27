@@ -467,12 +467,14 @@ local function takeAway(key)
     standing[key] = nil
     for _, ped in ipairs(there) do RemovePerson(ped) end
     if there.models then CrowdIsHere(there.models, false) end
+    StationIsOurs(key)
 end
 
 local function putThere(stop, point)
     if standing[stop.key] then return end
     local peds = {}
     standing[stop.key] = peds
+    StationIsOurs(stop.key, stop)
     local function here() return point.inside and standing[stop.key] == peds end
 
     -- wait for the station to load: the same count three looks in a row
