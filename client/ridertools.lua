@@ -82,7 +82,7 @@ function ClearNpcSeat(carriage, n)
     local ped = taken and taken[n]
     if not ped then return end
     taken[n] = nil
-    if ped ~= true and DoesEntityExist(ped) then DeleteEntity(ped) end
+    if ped ~= true then RemovePerson(ped) end
 end
 
 -- taken: seat numbers already used in this coach, so two riders never share one.
@@ -299,8 +299,8 @@ local RIDERS = {
 local dressedTrains = {}   -- [engine] = { peds = {...}, members = {...} }
 local carriageOwner = {}   -- [carriage] = engine, so a train is dressed once
 
-local function spawnRider(carriage, off, roll, crowd)
-    local model = PickPerson(crowd.area, crowd.met, roll)
+local function spawnRider(carriage, off, roll, model)
+    if not model then return nil end
     local hash = lib.requestModel(model, 3000)
     if not hash then return nil end
     local pos = GetEntityCoords(carriage)
@@ -317,8 +317,8 @@ end
 local function dressTrain(engine)
     local from = Entity(engine).state.trainCrowd
     if not from then return end     -- not told yet who rides; tried again in five seconds
-    local crowd = { area = from.area, met = {} }
-    local entry = { peds = {}, members = { engine } }
+    local entry = { peds = {}, members = { engine }, riders = {}, models = from.people }
+    CrowdIsHere(entry.models, true)
     dressedTrains[engine] = entry
     carriageOwner[engine] = engine
     local cars = { engine }
@@ -337,8 +337,11 @@ local function dressTrain(engine)
         for at, c in ipairs(cars) do
             for i = 1, SharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
                 local roll = SharedDice(train, at, i)
-                local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, crowd)
-                if ped then entry.peds[#entry.peds + 1] = ped end
+                local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, from.people[(at - 1) * RIDERS.maxPerCar + i])
+                if ped then
+                    entry.peds[#entry.peds + 1] = ped
+                    entry.riders[#entry.riders + 1] = { ped = ped, seed = train + at * 100 + i }
+                end
                 Wait(50)
             end
         end
@@ -350,9 +353,10 @@ local function dressTrain(engine)
                 for i = 1, SharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
                     local roll = SharedDice(train, at, i)
                     local off, n = seatOffsetFor(c, taken, roll)
-                    local ped = spawnRider(c, off, roll, crowd)
+                    local ped = spawnRider(c, off, roll, from.people[(at - 2) * RIDERS.maxPerCar + i])   -- nobody in the engine
                     if ped then
                         entry.peds[#entry.peds + 1] = ped
+                        entry.riders[#entry.riders + 1] = { ped = ped, seed = train + at * 100 + i }
                         taken[n] = ped
                     end
                     Wait(50)
@@ -362,7 +366,7 @@ local function dressTrain(engine)
     elseif headModel == 'freight' and #cars > 1 and SharedDice(train, 0)(100) <= RIDERS.stowawayChance then
         local c = cars[#cars]
         local roll = SharedDice(train, #cars, 1)
-        local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, crowd)
+        local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, from.people[1])
         if ped then entry.peds[#entry.peds + 1] = ped end
     end
 end
@@ -384,11 +388,47 @@ CreateThread(function()
         -- riders whose train left our world
         for engine, entry in pairs(dressedTrains) do
             if not DoesEntityExist(engine) then
-                for _, ped in ipairs(entry.peds) do
-                    if DoesEntityExist(ped) then DeleteEntity(ped) end
-                end
+                for _, ped in ipairs(entry.peds) do RemovePerson(ped) end
+                CrowdIsHere(entry.models, false)
                 for _, c in ipairs(entry.members) do carriageOwner[c], takenSeats[c] = nil, nil end
                 dressedTrains[engine] = nil
+            end
+        end
+    end
+end)
+
+-- What the riders do: read a phone or a book, make a call, drink, or just sit, and look at who comes
+-- near. The turns go by the server's clock, so every player sees the same rider do the same thing.
+local RIDER_TURN_MS = 40000
+local RIDER_DOES = { 'text', 'text', 'text', 'book', 'call', 'coffee', 'sit', 'sit', 'sit' }
+
+CreateThread(function()
+    while true do
+        Wait(1000)
+        local me = GetEntityCoords(PlayerPedId())
+        local clock = GetNetworkTimeAccurate()
+        for engine, entry in pairs(dressedTrains) do
+            for n = #entry.riders, 1, -1 do
+                local r = entry.riders[n]
+                if not DoesEntityExist(r.ped) then
+                    table.remove(entry.riders, n)
+                else
+                    local at = GetEntityCoords(r.ped)
+                    if #(at - me) < 60.0 then
+                        local turn = (clock + r.seed % RIDER_TURN_MS) // RIDER_TURN_MS
+                        if r.turn ~= turn then
+                            r.turn = turn
+                            TakeInHand(r.ped, RIDER_DOES[SharedDice(r.seed, turn)(#RIDER_DOES)])
+                        end
+                        for _, player in ipairs(GetActivePlayers()) do
+                            local other = GetPlayerPed(player)
+                            if other ~= 0 and #(GetEntityCoords(other) - at) < 3.0 and DoesEntityExist(r.ped) then
+                                TaskLookAtEntity(r.ped, other, 2500, 2048, 3)
+                                break
+                            end
+                        end
+                    end
+                end
             end
         end
     end
@@ -397,9 +437,8 @@ end)
 AddEventHandler('onResourceStop', function(res)
     if res ~= GetCurrentResourceName() then return end
     for engine, entry in pairs(dressedTrains) do
-        for _, ped in ipairs(entry.peds) do
-            if DoesEntityExist(ped) then DeleteEntity(ped) end
-        end
+        for _, ped in ipairs(entry.peds) do RemovePerson(ped) end
+        CrowdIsHere(entry.models, false)
         dressedTrains[engine] = nil
     end
     if seated then

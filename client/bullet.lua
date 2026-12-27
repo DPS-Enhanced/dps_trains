@@ -27,6 +27,7 @@ local SCAN_MS     = 250     -- how soon a new car gets its doors
 local DRAW_DIST   = 600     -- metres; the cars themselves are drawn to 500
 local SLIDE_MS    = 900     -- one full slide
 local WALK_UP     = 2.2     -- metres from a door between cars
+local WALK_OFF    = 2.8     -- and it shuts again beyond this
 local DOORS_SEEN  = 80.0    -- metres from you that the doors between cars are worked
 local STANDING    = 0.5     -- m/s; faster than this is rolling, and the side doors shut
 local LAMP_DIST   = 45.0    -- metres from the camera
@@ -72,6 +73,7 @@ for name, wagon in pairs(pack.wagons) do
     if wagon.ramp then
         entry.doors[#entry.doors + 1] = { model = joaat(wagon.ramp.prop), slide = vec3(0.0, 0.0, 0.0),
             kind = 'ramp', at = wagon.ramp.hinge }
+        entry.back = wagon.ramp.hinge.y
         doorModels[joaat(wagon.ramp.prop)] = wagon.ramp.prop
     end
     wagons[joaat(name)] = entry
@@ -254,27 +256,30 @@ local function scan()
     end
 end
 
--- Everybody on their feet near here, looked up ten times a second. A door between cars opens for
--- any of them, so nobody is seen walking through a shut door.
-local walkers, walkersAt = {}, 0
+-- Everybody on their feet near here. A door between cars opens for any of them, so nobody is seen
+-- walking through a shut door. Who is near is looked up ten times a second; where they are is read
+-- every time, because a train at full speed is 10 ft further along a tenth of a second later.
+local nearby, nearbyAt = {}, 0
+local walkers = {}
 
 local function whoIsWalking(me)
     local now = GetGameTimer()
-    if now - walkersAt < 100 then return walkers end
-    walkersAt, walkers = now, {}
-    for _, player in ipairs(GetActivePlayers()) do
-        local ped = GetPlayerPed(player)
-        if ped ~= 0 and not IsEntityAttached(ped) then
-            local at = GetEntityCoords(ped)
-            if #(at - me) < DOORS_SEEN then walkers[#walkers + 1] = at end
+    if now - nearbyAt >= 100 then
+        nearbyAt, nearby = now, {}
+        for _, player in ipairs(GetActivePlayers()) do
+            local ped = GetPlayerPed(player)
+            if ped ~= 0 and #(GetEntityCoords(ped) - me) < DOORS_SEEN then nearby[#nearby + 1] = ped end
         end
     end
-    return walkers
+    walkers = {}
+    for _, ped in ipairs(nearby) do
+        if DoesEntityExist(ped) and not IsEntityAttached(ped) then walkers[#walkers + 1] = GetEntityCoords(ped) end
+    end
 end
 
-local function anyoneAt(spot)
+local function anyoneAt(spot, reach)
     for i = 1, #walkers do
-        if #(spot - walkers[i]) < WALK_UP then return true end
+        if #(spot - walkers[i]) < reach then return true end
     end
     return false
 end
@@ -292,7 +297,8 @@ local function decide()
             if door.spec.kind == 'side' then
                 if side == 'both' or side == (door.spec.left and 'l' or 'r') then want = 1.0 end
             elseif door.spec.kind == 'between' and near then
-                if #walkers > 0 and anyoneAt(GetWorldPositionOfEntityBone(car, door.bone) + vec3(0.0, 0.0, 1.0)) then want = 1.0 end
+                local reach = door.want == 1.0 and WALK_OFF or WALK_UP
+                if #walkers > 0 and anyoneAt(GetWorldPositionOfEntityBone(car, door.bone) + vec3(0.0, 0.0, 1.0), reach) then want = 1.0 end
             end
             door.want = want
             if door.open ~= want then moving = true end
@@ -328,6 +334,45 @@ CreateThread(function()
         else
             Wait(100)
         end
+    end
+end)
+
+-- The ramp is a prop hung on a moving car and does not stop somebody running at it. So each
+-- player's game keeps its own player in front of it: whoever was inside the last car cannot get
+-- past the ramp, everybody else is left alone.
+local RAMP_ROOM = 0.5      -- metres in front of the ramp
+
+CreateThread(function()
+    local inside, touching = nil, false
+    while true do
+        local wait, now = 250, nil
+        local ped = next(cars) ~= nil and PlayerPedId() or 0
+        if ped ~= 0 and not IsEntityAttached(ped) and not IsPedInAnyVehicle(ped, false) then
+            local pos = GetEntityCoords(ped)
+            for car, entry in pairs(cars) do
+                local back = entry.wagon.back
+                if back and DoesEntityExist(car) and #(GetEntityCoords(car) - pos) < 14.0 then
+                    wait = 0
+                    local at = GetOffsetFromEntityGivenWorldCoords(car, pos.x, pos.y, pos.z)
+                    if math.abs(at.x) < 2.0 and at.z > 0.6 and at.z < 4.2 then
+                        if at.y >= back + RAMP_ROOM then
+                            now = car
+                            if at.y > back + RAMP_ROOM + 1.0 then touching = false end
+                        elseif inside == car and at.y > back - 4.0 then
+                            now = car
+                            local to = GetOffsetFromEntityInWorldCoords(car, at.x, back + RAMP_ROOM, at.z)
+                            SetEntityCoordsNoOffset(ped, to.x, to.y, to.z, true, true, false)
+                            if not touching then
+                                touching = true
+                                lib.print.info(('bullet train: stopped at the back ramp, %.2f m past the line'):format(back + RAMP_ROOM - at.y))
+                            end
+                        end
+                    end
+                end
+            end
+        end
+        inside = now
+        Wait(wait)
     end
 end)
 
