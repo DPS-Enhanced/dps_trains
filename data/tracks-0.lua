@@ -4242,6 +4242,6 @@ return {
         { coords = vec(735.2400, -524.6300, 27.1000), node = 2925, side = 1 },  -- Downtown LS northbound (Damon engine stop point, 2026-09-29)
         { coords = vec(553.8200, -1441.3700, 21.7800), node = 2792, side = 0 },  -- Market Square, northbound only, doors LEFT (Damon engine stop point, 2026-09-29)
         -- DROPPED 2026-11-02 (Damon: ELRT passenger stops only Sandy, logging camp, Paleto, downtown LS, Market Square): { coords = vec(2599.3000, 2912.5701, 38.5686), node = 3891, side = 1 },  -- Quarry (return pass)
-        { coords = vec(1870.6700, 3544.5901, 37.6682), node = 4159, side = 1 },  -- Sandy Shores Train Depot
+        { coords = vec(1852.4700, 3534.1201, 37.6866), node = 4153, side = 1 },  -- Sandy Shores Train Depot: the engine halts one node before, at 1862.7, 3540.1 (Damon 2026-12-27)
     }
 }

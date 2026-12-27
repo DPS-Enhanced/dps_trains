@@ -88,6 +88,7 @@ end
 -- ============================================
 local cars = {}        -- [car] = { doors = { { obj =, spec =, bone =, open =, want = } }, engine =, wagon = }
 local platform = {}    -- [engine] = 'l', 'r' or 'both' while it stands with its doors open
+local stoodAt = {}     -- [engine] = the same side, kept until the train rolls again
 local modelsReady = false
 local complained = {}
 
@@ -167,31 +168,26 @@ local function groundBeside(car, left)
     return 3.0 - (from.z - point.z), point
 end
 
--- The side with the raised platform. With no clear difference the station's own setting is
--- used (data/tracks-N.lua: 0 is left, 1 is right, 2 is both).
-local function findPlatform(engine, setting)
-    local me = GetEntityCoords(PlayerPedId())
-    local left, right, n = 0.0, 0.0, 0
-    for car, entry in pairs(cars) do
-        if entry.engine == engine and #(GetEntityCoords(car) - me) < 80.0 then
-            local l, r = groundBeside(car, true), groundBeside(car, false)
-            if l and r then left, right, n = left + l, right + r, n + 1 end
-        end
-    end
-    if n > 0 and math.abs(left - right) / n > 0.3 then
-        return left > right and 'l' or 'r'
-    end
+-- The platform side is the station's own setting (data/tracks-N.lua: 0 left, 1 right, 2 both).
+local function platformOf(setting)
     return setting == 0 and 'l' or setting == 2 and 'both' or 'r'
 end
 
--- Where to step off a standing car: on the side whose doors are open. nil for any other train.
+-- Where to step off a standing car: on the platform side, also in the last seconds when the
+-- doors are shut again. nil for any other train, and before the doors have opened.
 function BulletStepOff(car)
     local entry = cars[car]
-    local side = entry and entry.engine and platform[entry.engine]
+    local side = entry and entry.engine and stoodAt[entry.engine]
     if not side then return nil end
     local left = side == 'l'
     local _, point = groundBeside(car, left)
     return point or GetOffsetFromEntityInWorldCoords(car, left and -2.7 or 2.7, 0.0, 0.5)
+end
+
+-- True on a bullet train whose doors have not opened yet at this stop.
+function BulletDoorsPending(car)
+    local entry = cars[car]
+    return entry ~= nil and entry.engine ~= nil and stoodAt[entry.engine] == nil
 end
 
 -- ============================================
@@ -226,6 +222,9 @@ local function scan()
     for engine in pairs(platform) do
         if not DoesEntityExist(engine) then platform[engine] = nil end
     end
+    for engine in pairs(stoodAt) do
+        if not DoesEntityExist(engine) or GetEntitySpeed(engine) > 1.5 then stoodAt[engine] = nil end
+    end
 
     for _, engine in ipairs(engines) do
         if cars[engine] then cars[engine].engine = engine end
@@ -237,7 +236,8 @@ local function scan()
 
         local setting = Entity(engine).state.trainDoors
         if setting and GetEntitySpeed(engine) < STANDING then
-            if not platform[engine] then platform[engine] = findPlatform(engine, setting) end
+            platform[engine] = platformOf(setting)
+            stoodAt[engine] = platform[engine]
         else
             platform[engine] = nil
         end

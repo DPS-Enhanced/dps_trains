@@ -1099,7 +1099,7 @@ local STATION_NAMES = {
         [2357] = 'Downtown LS (Southbound)', [2925] = 'Downtown LS (Northbound)',   -- new stops, Damon 2026-09-29
         [2792] = 'Market Square',   -- northbound only, Damon 2026-09-29
         [3891] = 'Quarry (Northbound)',
-        [4159] = 'Sandy Shores',
+        [4153] = 'Sandy Shores',
     },
     -- DPS 2026-11-12: every stop on the metro, both directions, named for the game's own station
     -- (the names the HUD shows). Before this, 11 of the 21 stops had no name and five had the
