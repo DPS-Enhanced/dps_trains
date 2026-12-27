@@ -119,14 +119,17 @@ end
 local platforms = {}
 
 -- Platforms measured on the spot, where the ground beside the track says too little. `from` is the
--- end nearest the stop, `to` the other end, both at the edge. `benches`: a place next to each one.
+-- end nearest the stop, `to` the other end, both at the edge. `benches`: every bench on it.
 local MEASURED = {
     -- Sandy Shores: only 7 inches above the rail (Damon 2026-12-27)
     ['0:4153'] = {
         from = vec3(1878.41, 3554.33, 37.82), to = vec3(1913.87, 3575.97, 37.82),
         bench = 'prop_bench_06',
-        benches = { vec3(1893.28, 3567.90, 37.82), vec3(1891.54, 3566.11, 37.82), vec3(1888.21, 3565.07, 37.82),
-            vec3(1888.80, 3562.75, 37.82), vec3(1884.38, 3560.28, 37.82), vec3(1878.81, 3557.07, 37.82), vec3(1882.70, 3562.08, 37.82) },
+        -- x, y, floor, and the way somebody on it faces; they stand back to back
+        benches = { vec4(1877.82, 3558.27, 37.82, 30.0), vec4(1878.24, 3557.54, 37.82, 210.0),
+            vec4(1883.05, 3561.29, 37.82, 30.0), vec4(1883.49, 3560.56, 37.82, 210.0),
+            vec4(1888.27, 3564.31, 37.82, 30.0), vec4(1888.66, 3563.55, 37.82, 210.0),
+            vec4(1892.11, 3566.64, 37.82, 120.0), vec4(1892.93, 3567.11, 37.82, 300.0) },
     },
 }
 local SITTING = 5       -- people picked for the benches of one platform
@@ -172,8 +175,12 @@ local function spotsOn(line)
     for along = 1.5, long - 1.5, 3.0 do
         for _, back in ipairs({ 0.3, 1.5 }) do
             local a, b = along + (math.random() - 0.5), back + (math.random() - 0.5) * 0.5
-            spots[#spots + 1] = { x = line.from.x - dx * a + dy * b, y = line.from.y - dy * a - dx * b,
-                z = line.from.z - 1.0, w = heading, out = 4.7 + b }
+            local x, y, free = line.from.x - dx * a + dy * b, line.from.y - dy * a - dx * b, true
+            for _, bench in ipairs(line.benches) do
+                local h, bx, by = math.rad(bench.w), x - bench.x, y - bench.y
+                if math.abs(bx * math.cos(h) + by * math.sin(h)) < 1.5 and math.abs(by * math.cos(h) - bx * math.sin(h)) < 0.9 then free = false end
+            end
+            if free then spots[#spots + 1] = { x = x, y = y, z = line.from.z - 1.0, w = heading, out = 4.7 + b } end
         end
     end
     return spots
