@@ -65,8 +65,9 @@ end
 local function sitDown(ped, carriage, off)
     local bullet = BulletCoaches[GetEntityModel(carriage)]
     local dict, clip = bullet and bullet.dict or SIT_DICT, bullet and bullet.clip or SIT_ANIM
+    lib.requestAnimDict(dict, 3000)     -- first, so nobody is seen standing in a seat
+    if not DoesEntityExist(ped) or not DoesEntityExist(carriage) then return end
     AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
-    lib.requestAnimDict(dict, 3000)
     TaskPlayAnim(ped, dict, clip, 8.0, 8.0, -1, 1, 1.0, false, false, false)
 end
 
@@ -307,10 +308,14 @@ local function spawnRider(carriage, off, roll, model)
     local ped = CreatePed(4, hash, pos.x, pos.y, pos.z + 1.0, 0.0, false, false)  -- local ped
     SetModelAsNoLongerNeeded(hash)
     if not DoesEntityExist(ped) then return nil end
+    SetEntityVisible(ped, false, false)
+    FreezeEntityPosition(ped, true)
     DressPerson(ped, roll)
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
+    FreezeEntityPosition(ped, false)
     sitDown(ped, carriage, off)
+    SetTimeout(250, function() if DoesEntityExist(ped) then ShowPerson(ped) end end)
     return ped
 end
 
