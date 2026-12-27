@@ -472,6 +472,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.7.2.** The people on the benches sit like players on the train; at first some stood in the bench or sat in the air. Not yet seen in game.
 - **27 December 2026. 2.7.1.** People at Sandy Shores: on the platform and on the benches. Not yet seen in game.
 - **27 December 2026. 2.7.0.** NPC riders and platform people: nobody twice, everybody dressed, natural behaviour, nobody standing in a bench. Not yet seen in game.
 - **27 December 2026. 2.6.1.** Platform people are set down on the real floor as you come near; some floated at Paleto Bay. Near you they are not held still, and walk back to their spot when bumped. The doors between cars open again on a moving train (broken since 2.4.0). Nobody can run out through the ramp at the back of the last car. Paleto's people are middle-income commuters, Sandy's are rural. Not yet seen in game.
