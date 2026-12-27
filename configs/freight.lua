@@ -1,9 +1,7 @@
 local config = {}
 
 --- Freight trains
--- DPS Enhanced: the game's own freight runs the big loop while the bullet train pack is off
--- (Damon 2026-12-05: "just get the trains active again"). With the pack on, the bullet trains have it.
-config.enabled = not TrainVariations.bulletOn
+config.enabled = true
 
 -- Can players drive freight trains (required enablePlayingDriving to be enabled in general.lua)
 config.enablePlayerDriving = true
@@ -56,6 +54,13 @@ config.startLocations = {
     {coords = vec3(1084.480, 3231.450, 39.256), direction = true, variation = 2, speed = 20.0, doors = false},
     {coords = vec3(627.972, -1309.900, 20.642), direction = true, variation = 2, speed = 20.0, doors = false},
 }
+
+if TrainVariations.bulletOn or TrainVariations.streakOn then
+    -- One freight, a quarter of the loop from each passenger train (configs/metro.lua).
+    config.startLocations = {
+        {coords = vec3(2628.670, 5456.280, 61.076), direction = true, variation = 2, speed = 20.0, doors = false},
+    }
+end
 
 config.oldStartLocations = {
     -- 6 passenger trains, alternating the two consists. No freight - every

@@ -34,16 +34,13 @@ local PINNED_TRACKS = { [12] = true, [13] = true, [24] = true }
 local GHOST_BRAKE_PENALTY_MS <const> = 25000
 
 
+-- The big loop: 35 mph through the city, full speed once it is out of it (Damon 2026-12-26).
+-- The city is the stretch from the river, through Downtown and Market Square, back to the river.
 local SPEED_ZONES = {
-    -- Deliberately empty: one speed line-wide.
-    -- The city corridor used to run at 16 m/s (36 mph), which is painfully slow
-    -- in a passenger train. Zones also depend on changing speed mid-run, and the
-    -- client's SetTrainSpeed is commented out so those changes may never apply -
-    -- making zones the feature most exposed to the one mechanism known to be
-    -- broken. Add ranges back here if per-area speeds are ever wanted.
-    [0] = {},
+    [0] = { { from = 2260, to = 3000, speed = 15.6 } },
 }
-local OPEN_SPEED = 23.1  -- 52 MPH, +15% for the regional line (Damon 2026-09-29); was 20.1 = 45 MPH (was 28 = 62mph, made the mainline haul ass)
+-- 66 mph. Above 30 m/s (67 mph) the game's train sync breaks for other players.
+local OPEN_SPEED = 29.5
 
 function DPS_ZoneSpeed(trackIndex, node, fallback)
     local zones = SPEED_ZONES[trackIndex]
@@ -53,6 +50,51 @@ function DPS_ZoneSpeed(trackIndex, node, fallback)
         if node >= z.from and node <= z.to then return z.speed end
     end
     return OPEN_SPEED
+end
+
+---How many nodes to the train ahead, and the even gap for this track. nil when alone on it.
+---@param train table
+---@return number? gapAhead, number? ideal
+local function gapToTrainAhead(train)
+    local trains = TrackedTrains  -- global, owned by server/main.lua
+    local trk = tracks[train.trackIndex]
+    local num = trk and trk.numNodes or 0
+    if not trains or num <= 0 or not train.currentNode then return nil end
+
+    local n, gapAhead = 0, nil
+    for i = 1, #trains do
+        local b = trains[i]
+        if b and b.trackIndex == train.trackIndex then
+            n = n + 1
+            if b.id ~= train.id and b.currentNode then
+                local gap = (b.currentNode - train.currentNode) % num
+                if gap > 0 and (not gapAhead or gap < gapAhead) then gapAhead = gap end
+            end
+        end
+    end
+    if n <= 1 or not gapAhead then return nil end
+    return gapAhead, num / n
+end
+
+---The speed a train should run at here: the line speed, less when it closes on the train ahead.
+---Station stops keep the passenger trains apart (DPS_RegulatedDwell). A freight has no stops to
+---wait at, so it drops its speed instead, down to half, and falls back into its own gap.
+---Only on the big loop; the city line keeps one speed.
+---@param train table
+---@return number
+function DPS_LineSpeed(train)
+    local speed = DPS_ZoneSpeed(train.trackIndex, train.currentNode, train.speed or 10.0)
+    if train.trackIndex ~= 0 then return speed end
+    local gap, ideal = gapToTrainAhead(train)
+    if not gap then return speed end
+
+    local pace = 1.0
+    if not train.stopsAtStation then
+        pace = math.max(0.5, math.min(1.0, math.floor(gap / ideal * 10) / 10))  -- in tenths, so it is not resent every second
+    end
+    -- Closing in: ease off well before the full stop at 40 nodes (server/main.lua). A node is ~23 ft.
+    if gap < 80 then pace = math.min(pace, 0.35) elseif gap < 140 then pace = math.min(pace, 0.6) end
+    return speed * pace
 end
 
 ---Gap-regulated dwell, shared by BOTH the materialised station stop and the
@@ -67,26 +109,9 @@ end
 ---@param baseDwell number
 ---@return number
 function DPS_RegulatedDwell(train, baseDwell)
-    local trains = TrackedTrains  -- global, owned by server/main.lua
-    if not trains then return baseDwell end
-    local trk = tracks[train.trackIndex]
-    local num = trk and trk.numNodes or 0
-    if num <= 0 or not train.currentNode then return baseDwell end
+    local gapAhead, ideal = gapToTrainAhead(train)
+    if not gapAhead then return baseDwell end
 
-    local n, gapAhead = 0, nil
-    for i = 1, #trains do
-        local b = trains[i]
-        if b and b.trackIndex == train.trackIndex then
-            n = n + 1
-            if b.id ~= train.id and b.currentNode then
-                local gap = (b.currentNode - train.currentNode) % num
-                if gap > 0 and (not gapAhead or gap < gapAhead) then gapAhead = gap end
-            end
-        end
-    end
-    if n <= 1 or not gapAhead then return baseDwell end
-
-    local ideal = num / n
     local scale = 2.0 - (gapAhead / ideal)
     if scale < 0.4 then scale = 0.4 elseif scale > 2.0 then scale = 2.0 end
     lib.print.debug(("Train %i regulating: gap %d of ideal %.0f nodes, dwell x%.2f"):format(
@@ -127,6 +152,7 @@ local zero <const> = 0
 -- Mirrors the deceleration rate on the client. 
 -- Ref: CTrain::Update? / 0x140FD21DC (b3258)
 local DECELERATION_RATE <const> = 8
+local DOORS_SHUT_BEFORE_MS <const> = 3000
 
 --- Funny magic number to add on to distance
 local DISTANCE_MAGIC_NUMBER <const> = config.general.distanceMagicNumber or 20.0
@@ -694,7 +720,7 @@ function Train:UpdatePosition()
     -- Advance at the same effective cruise a materialised train runs
     -- (zone speed, e.g. 28 on track 0), not the raw config speed — keeps the
     -- two physics on one clock structurally rather than by coincidence.
-    local budget = DPS_ZoneSpeed(self.trackIndex, self.currentNode, self.speed or 10.0) * dt
+    local budget = DPS_LineSpeed(self) * dt
     local guard = 0
 
     repeat
@@ -817,7 +843,7 @@ function Train:Update(time)
 
         -- speed zones: while free-running (no dwell/brake), hold the zone speed
         if not self.isPlayerDriven and not self.private.dwellUntil and not self.private.approachSlow and not self.private.headwayHold then
-            local zoneSpeed = DPS_ZoneSpeed(self.trackIndex, self.currentNode, self.speed) * (reverseSign[self.id] or 1)
+            local zoneSpeed = DPS_LineSpeed(self) * (reverseSign[self.id] or 1)
             if self.private.appliedZoneSpeed ~= zoneSpeed then
                 local zstate = self:getState()
                 if zstate then
@@ -834,6 +860,11 @@ function Train:Update(time)
             -- DPS station-stop cycle: upstream only slowed trains near stations;
             -- this adds the actual stop, dwell, doors and departure.
             if self.private.dwellUntil then
+                -- Big loop: doors shut before the train moves off, not as it does.
+                if self.doors and self.trackIndex == 0 and now >= self.private.dwellUntil - DOORS_SHUT_BEFORE_MS then
+                    local state = self:getState()
+                    if state and state.trainDoors then state:set("trainDoors", false, true) end
+                end
                 if now >= self.private.dwellUntil then
                     local state = self:getState()
                     if state then
@@ -861,7 +892,7 @@ function Train:Update(time)
                             lib.print.debug(("Train %i reversing at terminus node %s (track %s)"):format(
                                 self.id, tostring(self.currentNode), tostring(self.trackIndex)))
                         end
-                        local resumeSpeed = DPS_ZoneSpeed(self.trackIndex, self.currentNode, self.speed) * (reverseSign[self.id] or 1)
+                        local resumeSpeed = DPS_LineSpeed(self) * (reverseSign[self.id] or 1)
 
                         -- Gentle departure (DPS 2026-09-22, Damon: "it's taking
                         -- off"). Handing the client line speed the instant the
@@ -1025,7 +1056,7 @@ function Train:Update(time)
             -- do not crawl forever - restore speed once the next stop is far
             if self.private.approachSlow and self.private.servedStation == nil and distanceToStation > 600.0 then
                 self.private.approachSlow = nil
-                local resumeSpeed = DPS_ZoneSpeed(self.trackIndex, self.currentNode, self.speed)
+                local resumeSpeed = DPS_LineSpeed(self)
                 if state then state:set("trainSpeed", resumeSpeed, true) end
                 self.private.appliedZoneSpeed = resumeSpeed
             end

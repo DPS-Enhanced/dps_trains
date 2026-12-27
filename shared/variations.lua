@@ -23,7 +23,11 @@ TrainVariations = {
     -- The bullet trains run only while prompt_train_bullet is running. Without it the bullet
     -- train set does not exist, and asking the game for a set it does not have crashes clients.
     bulletOn = GetResourceState('prompt_train_bullet') == 'started',
+    -- The Streak passenger train, from the streak_train pack. Same rule: only while the pack runs.
+    streak = GetConvarInt('dps_trains:streakVariation', 29),
 }
+-- One passenger train type on the big loop at a time; the bullet train goes first.
+TrainVariations.streakOn = not TrainVariations.bulletOn and GetResourceState('streak_train') == 'started'
 
 -- What each set is made of. The client loads these models before it creates the train, and
 -- checks the engine it got against the first one.
@@ -34,4 +38,7 @@ TrainModels = {
 }
 if TrainVariations.bulletOn then
     TrainModels[TrainVariations.bullet] = { `prompt_bt_head`, `prompt_bt_bistro`, `prompt_bt_pass`, `prompt_bt_tail` }
+end
+if TrainVariations.streakOn then
+    TrainModels[TrainVariations.streak] = { `streak42`, `streakc` }
 end

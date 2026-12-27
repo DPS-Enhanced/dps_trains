@@ -28,9 +28,9 @@ local said = {}           -- "index:phase" -> GetGameTimer() when it was asked f
 
 local function onTrain()
     local ped = PlayerPedId()
-    if not IsPedInAnyVehicle(ped, false) then return false end
-    local veh = GetVehiclePedIsIn(ped, false)
-    if veh == 0 then return false end
+    -- In a game seat, or held on a seat spot by the rider tools.
+    local veh = IsPedInAnyVehicle(ped, false) and GetVehiclePedIsIn(ped, false) or GetEntityAttachedTo(ped)
+    if veh == 0 or not IsEntityAVehicle(veh) then return false end
     if GetVehicleClass(veh) == CLASS_TRAIN then return true end
     return RIDING[GetEntityModel(veh)] == true
 end
