@@ -7,7 +7,6 @@
 local CROWDS = lib.require 'data.crowds'
 
 local SEATS   = 16      -- people picked for one train; client/ridertools.lua seats up to that many
-local WAITING = 7       -- people picked for one platform
 local CLOSE   = 400.0   -- metres: platforms this near each other share nobody
 local UNSEEN  = 250.0   -- metres: a crowd changes only when no player is this near
 
@@ -42,7 +41,7 @@ local function split(list)
 end
 
 for _, people in pairs(CROWDS.areas) do split(people.women) split(people.men) end
-for _, people in ipairs({ CROWDS.anywhere, CROWDS.rare }) do split(people.women) split(people.men) end
+for _, people in ipairs({ CROWDS.anywhere, CROWDS.rare, CROWDS.rough.country, CROWDS.rough.city }) do split(people.women) split(people.men) end
 
 local function anyoneFrom(people, side, met)
     local first = math.random(2) == 1
@@ -53,12 +52,32 @@ local function anyoneFrom(people, side, met)
     end
 end
 
--- `count` different people for an area, none of them in `met`.
-local function pick(area, side, count, met)
+-- ============================================
+-- The time of day
+-- ============================================
+-- The hour every player sees. Nothing on the server sets the time, so the game follows its online
+-- clock: two real seconds are one minute.
+local function hourNow() return os.time() // 120 % 24 end
+
+local function timeOfDay()
+    local hour = hourNow()
+    for _, t in ipairs(CROWDS.times) do
+        if t.from < t.till and hour >= t.from and hour < t.till or t.from > t.till and (hour >= t.from or hour < t.till) then return t end
+    end
+    return CROWDS.times[#CROWDS.times]
+end
+
+local function between(range) return range and math.random(range[1], range[2]) or 0 end
+
+local COUNTRY = { sandy = true, paleto = true }
+
+-- `count` different people for an area, none of them in `met`. `rough`: % of them from the rough lists.
+local function pick(area, side, count, met, rough)
     local out = {}
     for n = 1, count do
         local own = CROWDS.areas[area] or CROWDS.anywhere
-        local model = math.random(CROWDS.rareOneIn) == 1 and anyoneFrom(CROWDS.rare, side, met)
+        local model = math.random(100) <= (rough or 0) and anyoneFrom(CROWDS.rough[COUNTRY[area] and 'country' or 'city'], side, met)
+        if not model then model = math.random(CROWDS.rareOneIn) == 1 and anyoneFrom(CROWDS.rare, side, met) end
         if not model and math.random(100) <= CROWDS.localShare then model = anyoneFrom(own, side, met) end
         model = model or anyoneFrom(CROWDS.anywhere, side, met) or anyoneFrom(own, side, met)
         if not model then
@@ -107,8 +126,9 @@ function CrowdFor(id, track, node)
             for _, model in ipairs(people) do met[model] = true end
         end
     end
-    aboard[id] = pick(from and areaOfStation(from.coords) or 'city', 'train', SEATS, met)
-    return { seed = math.random(1, 0x3FFFFFFF), people = aboard[id] }
+    local now = timeOfDay()
+    aboard[id] = pick(from and areaOfStation(from.coords) or 'city', 'train', SEATS, met, now.rough)
+    return { seed = math.random(1, 0x3FFFFFFF), people = aboard[id], car = now.car, riders = now.riders and between(now.riders) }
 end
 
 -- ============================================
@@ -151,8 +171,6 @@ local MEASURED = {
         },
     },
 }
-local SITTING = 5       -- people picked for the benches of one platform
-local HALL = 6          -- and for the seats inside its station
 
 local ROW   = 4.0       -- metres between spots along the track
 local RANGE = { metro = { 6.0, 50.0 }, country = { 14.0, 78.0 } }
@@ -226,21 +244,27 @@ end
 lib.callback.register('dps_trains:platforms', function() return platforms end)
 
 -- New people on every platform nobody is near. Returns true when any changed.
-function RefreshPlatforms(crowds, where)
-    local changed = false
+function RefreshPlatforms(crowds, where, all)
+    local changed, now = false, timeOfDay()
     for _, stop in ipairs(platforms) do
         local seen = false
         for i = 1, #where do
             if #(where[i] - stop.centre) < UNSEEN then seen = true break end
         end
-        if not seen or not crowds[stop.key] then
+        local old = crowds[stop.key]
+        if not old or not seen and (all or old.time ~= now.name) then
             local met = {}
             for _, other in ipairs(platforms) do
                 if other ~= stop and crowds[other.key] and #(other.centre - stop.centre) < CLOSE then
                     for _, model in ipairs(crowds[other.key].people) do met[model] = true end
                 end
             end
-            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING + (stop.benches and SITTING or 0) + (stop.hall and HALL or 0), met) }
+            -- how many: `people` holds the ones on their feet first, then the benches, then inside
+            local many = stop.benches and now.seated or now
+            local crowd = { seed = math.random(1, 0x3FFFFFFF), time = now.name, stand = between(many.stand),
+                bench = stop.benches and between(many.bench) or 0, hall = stop.hall and between(many.hall) or 0 }
+            crowd.people = pick(stop.area, 'platform', crowd.stand + crowd.bench + crowd.hall, met, now.rough)
+            crowds[stop.key] = crowd
             GlobalState['platformCrowd:' .. stop.key] = crowds[stop.key]    -- one each: small enough to send
             changed = true
         end
@@ -249,11 +273,12 @@ function RefreshPlatforms(crowds, where)
 end
 
 CreateThread(function()
-    local crowds = {}
+    local crowds, turn = {}, 0
     while true do
         local where = {}
         for _, player in ipairs(GetPlayers()) do where[#where + 1] = GetEntityCoords(GetPlayerPed(player)) end
-        RefreshPlatforms(crowds, where)
-        Wait(#platforms > 0 and 300000 or 2000)
+        RefreshPlatforms(crowds, where, turn % 10 == 0)     -- everybody new every five minutes
+        turn = #platforms > 0 and turn + 1 or 0
+        Wait(#platforms > 0 and 30000 or 2000)
     end
 end)
