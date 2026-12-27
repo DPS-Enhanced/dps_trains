@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.9.1'
+version '2.10.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -31,6 +31,7 @@ client_scripts {
     'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
     'client/bullet.lua',        -- DPS 2026-12-26: the bullet train's doors, seats and lamps; before ridertools
     'client/crowd.lua',         -- DPS 2026-12-27: who the NPC people are; before ridertools and platforms
+    'client/hall.lua',          -- DPS 2026-12-27: people who walk about in a station; before platforms
     'client/platforms.lua',     -- DPS 2026-12-27: people waiting on the platforms
     'client/ridertools.lua',    -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
     'client/bulletseats.lua',   -- DPS 2026-12-27: sit and stand on the bullet train; after bullet and ridertools

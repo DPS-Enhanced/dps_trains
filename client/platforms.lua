@@ -28,8 +28,8 @@ local function roleOf(model, time, seed)
     local roll = SharedDice(seed, 21)(100)
     if ROUGH[model] or model:find('^g_') then return 'hustler' end
     if model:find('tourist') then return 'tourist' end
-    if time ~= 'day' and roll <= 60 or WORK[model] and roll <= 50 then return 'tired' end
-    if model:find('busi') or model:find('prolhost') or model:find('femaleagent') or roll <= 25 then return 'commuter' end
+    if (time == 'evening' or time == 'late') and roll <= 60 or WORK[model] and roll <= 50 then return 'tired' end
+    if model:find('busi') or model:find('prolhost') or model:find('femaleagent') or roll <= (time == 'rush' and 60 or 25) then return 'commuter' end
     return 'waiting'
 end
 
@@ -235,7 +235,7 @@ local function makeHeld(s, x, y, z, w, room)
 end
 
 local function sitHere(s, x, y, seat, w, room)
-    s.role = 'seated'
+    s.role = s.role or 'seated'
     return makeHeld(s, x, y, seat, w, room)
 end
 
@@ -544,8 +544,21 @@ local function putThere(stop, point)
     if stop.hall then
         local hall, dice, used = stop.hall, SharedDice(seed, 10), {}
         local first = most + crowd.bench
-        for n = first + 1, math.min(#crowd.people, first + crowd.hall) do
-            local round = n == first + 1
+        local last = math.min(#crowd.people, first + crowd.hall)
+        if hall.homes then
+            -- half of them walk about, the rest sit
+            local walk = {}
+            for n = first + 1, math.min(last, first + math.min(#hall.homes, (crowd.hall + 1) // 2)) do
+                walk[#walk + 1] = crowd.people[n]
+                models[#models + 1] = crowd.people[n]
+            end
+            first = first + #walk
+            for _, w in ipairs(hall.walkers) do models[#models + 1] = w.model end
+            local walkers = WalkersFor(stop, walk, seed, function(model, s) return roleOf(model, crowd.time, s) end)
+            CreateThread(function() WalkAbout(stop, walkers, peds, here) end)
+        end
+        for n = first + 1, last do
+            local round = hall.rounds and n == first + 1
             local all = round and hall.rounds or hall.chairs
             local chair, place = dice(#all), round and dice(8) or dice(2) == 1 and 1 or 3
             for _ = 1, #all do
@@ -557,10 +570,17 @@ local function putThere(stop, point)
                 model = crowd.people[n], seed = seed + n * 31 }
             models[#models + 1] = crowd.people[n]
         end
-        sitters[#sitters + 1] = { make = staffInside, near = hall.windows[1].xyz, places = hall.windows, where = hall.clerkRoom,
-            role = 'clerk', model = hall.clerk, seed = seed + 7 }
-        models[#models + 1] = hall.clerk
-        for n, guard in ipairs(hall.guards) do
+        if hall.clerk then
+            sitters[#sitters + 1] = { make = staffInside, near = hall.windows[1].xyz, places = hall.windows, where = hall.clerkRoom,
+                role = 'clerk', model = hall.clerk, seed = seed + 7 }
+            models[#models + 1] = hall.clerk
+        end
+        if hall.info then
+            sitters[#sitters + 1] = { make = seatInside, near = hall.info.chair.xyz, chair = hall.info.chair, place = 2,
+                role = 'info', model = hall.info.model, seed = seed + 6 }
+            models[#models + 1] = hall.info.model
+        end
+        for n, guard in ipairs(hall.guards or {}) do
             sitters[#sitters + 1] = { make = staffInside, near = guard.at.xyz, places = { guard.at }, where = not guard.outside and hall.room or nil,
                 role = 'guard', model = guard.model, seed = seed + 7 + n }
             models[#models + 1] = guard.model

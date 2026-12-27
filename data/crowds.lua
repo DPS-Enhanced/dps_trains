@@ -11,9 +11,21 @@ return {
     -- hour has come counts. stand, bench and hall: from and to how many at one stop, on its feet, on
     -- the benches and inside. car: the same for each carriage. riders: for a whole train instead.
     times = {
-        { name = 'late',    from = 23, till = 6,  rough = 90, stand = { 1, 3 }, seated = { stand = { 1, 1 }, bench = { 0, 1 }, hall = { 0, 1 } }, riders = { 1, 3 } },
+        { name = 'late',    from = 23, till = 6,  rough = 90, stand = { 2, 4 }, seated = { stand = { 1, 2 }, bench = { 1, 1 }, hall = { 1, 2 } }, riders = { 1, 3 } },
         { name = 'evening', from = 19, till = 23, rough = 25, stand = { 2, 4 }, bench = { 1, 3 }, hall = { 2, 3 }, car = { 0, 2 } },
         { name = 'day',     from = 6,  till = 19, rough = 0,  stand = { 3, 7 }, bench = { 3, 5 }, hall = { 4, 6 } },
+    },
+
+    -- A stop's own hours, by area; used instead of `times`. roughMost: no more than this many of them.
+    -- Paleto Bay lives by its commuters: busy in the morning and when they come home, calm at night.
+    areaTimes = {
+        paleto = {
+            { name = 'late',    from = 23, till = 6,  rough = 25, roughMost = 1, stand = { 1, 2 }, bench = { 1, 2 }, hall = { 2, 3 } },
+            { name = 'rush',    from = 6,  till = 9,  rough = 0,  stand = { 5, 8 }, bench = { 4, 6 }, hall = { 6, 8 } },
+            { name = 'day',     from = 9,  till = 17, rough = 0,  stand = { 2, 4 }, bench = { 2, 3 }, hall = { 3, 5 } },
+            { name = 'rush',    from = 17, till = 19, rough = 0,  stand = { 5, 8 }, bench = { 4, 6 }, hall = { 6, 8 } },
+            { name = 'evening', from = 19, till = 23, rough = 0,  stand = { 2, 3 }, bench = { 1, 3 }, hall = { 3, 4 } },
+        },
     },
 
     -- Late at night. Hard faces, but dressed: no masks, no bare chests, nobody who lives on the street.
