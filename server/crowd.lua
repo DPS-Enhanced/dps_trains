@@ -130,9 +130,25 @@ local MEASURED = {
             vec4(1883.05, 3561.29, 37.82, 30.0), vec4(1883.49, 3560.56, 37.82, 210.0),
             vec4(1888.27, 3564.31, 37.82, 30.0), vec4(1888.66, 3563.55, 37.82, 210.0),
             vec4(1892.11, 3566.64, 37.82, 120.0), vec4(1892.93, 3567.11, 37.82, 300.0) },
+        -- inside the station: the same numbers for its chairs, the round bench and the ticket windows
+        hall = {
+            room = 'mainhall_1',
+            chair = 'prompt_sandy_trainstation_sitting_chair',
+            chairs = {
+                vec4(1914.79, 3579.71, 37.82, 29.8), vec4(1917.19, 3581.09, 37.82, 29.8), vec4(1914.18, 3586.30, 37.82, 29.8),
+                vec4(1911.80, 3584.94, 37.82, 29.8), vec4(1909.53, 3583.64, 37.82, 29.8), vec4(1909.98, 3582.77, 37.82, 209.8),
+                vec4(1912.36, 3584.14, 37.82, 209.8), vec4(1914.63, 3585.44, 37.82, 209.8), vec4(1907.17, 3587.68, 37.82, 209.8),
+                vec4(1909.54, 3589.04, 37.82, 209.8), vec4(1911.81, 3590.34, 37.82, 209.8),
+            },
+            round = 'prompt_sandy_train_circlar_bench',
+            rounds = { vec4(1904.99, 3580.46, 37.82, 29.8) },
+            clerk = 's_m_m_lsmetro_01', clerkRoom = 'backroom_2',
+            windows = { vec4(1897.76, 3575.57, 37.82, 299.8), vec4(1896.23, 3578.25, 37.82, 299.8), vec4(1899.30, 3572.89, 37.82, 299.8) },
+        },
     },
 }
 local SITTING = 5       -- people picked for the benches of one platform
+local HALL = 6          -- and for the seats inside its station
 
 local ROW   = 4.0       -- metres between spots along the track
 local RANGE = { metro = { 6.0, 50.0 }, country = { 14.0, 78.0 } }
@@ -197,7 +213,7 @@ function AddPlatforms(trackIndex, track)
             if mid then
                 platforms[#platforms + 1] = { key = key, area = areaOfStation(station.coords),
                     centre = vec3(mid.x, mid.y, mid.z + 1.0), below = trackIndex == 3, spots = spots,
-                    floor = line and line.from.z, bench = line and line.bench, benches = line and line.benches }
+                    floor = line and line.from.z, bench = line and line.bench, benches = line and line.benches, hall = line and line.hall }
             end
         end
     end
@@ -220,7 +236,7 @@ function RefreshPlatforms(crowds, where)
                     for _, model in ipairs(crowds[other.key].people) do met[model] = true end
                 end
             end
-            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING + (stop.benches and SITTING or 0), met) }
+            crowds[stop.key] = { seed = math.random(1, 0x3FFFFFFF), people = pick(stop.area, 'platform', WAITING + (stop.benches and SITTING or 0) + (stop.hall and HALL or 0), met) }
             changed = true
         end
     end

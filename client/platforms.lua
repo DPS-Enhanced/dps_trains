@@ -212,6 +212,34 @@ local function sit(ped, dict)
     end
 end
 
+-- Somebody made for a place that is held still. `room`: the room they are in, inside a building.
+local function makeHeld(s, x, y, z, w, room)
+    local hash = lib.requestModel(s.model, 3000)
+    if not hash then return nil end
+    local ped = CreatePed(4, hash, x, y, z, w, false, false)
+    SetModelAsNoLongerNeeded(hash)
+    if not DoesEntityExist(ped) then return nil end
+    DressPerson(ped, SharedDice(s.seed, 7))
+    SetEntityInvincible(ped, true)
+    SetBlockingOfNonTemporaryEvents(ped, true)
+    SetEntityCollision(ped, false, false)
+    FreezeEntityPosition(ped, true)         -- held on the seat; the body itself moves
+    SetEntityCoordsNoOffset(ped, x, y, z, false, false, false)
+    SetEntityHeading(ped, w)
+    local building = room and GetInteriorAtCoords(x, y, z) or 0
+    if building ~= 0 then ForceRoomForEntity(ped, building, joaat(room)) end
+    return ped
+end
+
+local function sitHere(s, x, y, seat, w, room)
+    local ped = makeHeld(s, x, y, seat, w, room)
+    if ped then
+        s.dict = SIT[IsPedMale(ped) and 'm' or 'f']
+        sit(ped, s.dict)
+    end
+    return ped
+end
+
 local function seatSomebody(stop, s)
     local bench = stop.benches[s.bench]
     local obj = GetClosestObjectOfType(bench.x, bench.y, bench.z, 0.6, joaat(stop.bench), false, false, false)
@@ -223,43 +251,97 @@ local function seatSomebody(stop, s)
     local base = GetEntityCoords(obj).z
     local hit, top = probe(x, y, base + 0.8, x, y, base + 0.1, THINGS)
     local seat = hit and top.z - base < 0.6 and top.z or base + 0.44
-    local hash = lib.requestModel(s.model, 3000)
-    if not hash then return nil end
-    local ped = CreatePed(4, hash, x, y, seat, bench.w, false, false)
-    SetModelAsNoLongerNeeded(hash)
-    if not DoesEntityExist(ped) then return nil end
-    DressPerson(ped, SharedDice(s.seed, 7))
-    SetEntityInvincible(ped, true)
-    SetBlockingOfNonTemporaryEvents(ped, true)
-    SetEntityCollision(ped, false, false)
-    FreezeEntityPosition(ped, true)         -- held on the seat; the body itself moves
-    SetEntityCoordsNoOffset(ped, x, y, seat, false, false, false)
-    SetEntityHeading(ped, bench.w)
-    s.dict = SIT[IsPedMale(ped) and 'm' or 'f']
-    sit(ped, s.dict)
-    lib.print.info(('platform %s: %s sits on bench %d, place %d, seat %.2f m above the floor'):format(stop.key, s.model, s.bench, s.place, seat - bench.z))
+    local ped = sitHere(s, x, y, seat, bench.w)
+    if ped then
+        lib.print.info(('platform %s: %s sits on bench %d, place %d, seat %.2f m above the floor'):format(stop.key, s.model, s.bench, s.place, seat - bench.z))
+    end
     return ped
 end
 
-local function lookAfterBenches(stop, sitters, peds, here)
+-- The seat of a chair, felt from its front edge back to the backrest: how far ahead of the middle
+-- the hips go, and the height. nil when nothing there can be felt.
+local function feelSeat(x, y, floor, ahead, from, to)
+    local front, back, z
+    for step = 0, math.floor((from - to) / 0.05) do
+        local d = from - step * 0.05
+        local px, py = x + ahead.x * d, y + ahead.y * d
+        local hit, at = probe(px, py, floor + 1.6, px, py, floor + 0.15, THINGS)
+        local up = hit and at.z - floor or 0.0
+        if up > 0.3 and up < 0.62 then
+            front, back, z = front or d, d, at.z
+        elseif front then
+            break
+        end
+    end
+    if front then return math.max(back + 0.2, front - 0.45), z end
+end
+
+-- On a chair (places 1 to 3) or the round bench (places 1 to 8, all round it, facing out).
+local function seatInside(stop, s)
+    local hall, at = stop.hall, s.chair
+    local obj = GetClosestObjectOfType(at.x, at.y, at.z + 0.7, 0.8, joaat(s.round and hall.round or hall.chair), false, false, false)
+    if obj == 0 then return nil end
+    local w = s.round and (at.w + s.place * 45.0) % 360.0 or at.w
+    local h, side = math.rad(w), s.round and 0.0 or (s.place - 2) * 0.62
+    local ahead = vec2(-math.sin(h), math.cos(h))
+    local x, y = at.x + math.cos(h) * side, at.y + math.sin(h) * side
+    local out, seat = feelSeat(x, y, at.z, ahead, s.round and 1.5 or 0.7, s.round and 0.3 or -0.4)
+    local felt = out ~= nil
+    out, seat = out or (s.round and 0.95 or 0.05), seat or at.z + 0.45
+    local ped = sitHere(s, x + ahead.x * (out - SIT_BACK), y + ahead.y * (out - SIT_BACK), seat, w, hall.room)
+    if ped then
+        lib.print.info(('platform %s: %s sits inside at %.2f, %.2f, place %d, seat %.2f m above the floor, hips %.2f m out, felt %s'):format(
+            stop.key, s.model, at.x, at.y, s.place, seat - at.z, out, tostring(felt)))
+    end
+    return ped
+end
+
+-- The one who sells the tickets, behind the first window with room to stand.
+local function clerkInside(stop, s)
+    for n, at in ipairs(stop.hall.windows) do
+        if GetInteriorAtCoords(at.x, at.y, at.z + 1.0) == 0 then return nil end
+        if hasRoom(at.x, at.y, at.z) or n == #stop.hall.windows then
+            local ped = makeHeld(s, at.x, at.y, at.z + 1.0, at.w, stop.hall.clerkRoom)
+            if ped then
+                s.stands = true
+                lib.print.info(('platform %s: %s sells tickets at window %d'):format(stop.key, s.model, n))
+            end
+            return ped
+        end
+    end
+end
+
+local CLERK_DOES = {
+    { 'watch@looking_at', 'base' }, { 'missheist_jewelleadinout', 'jh_int_outro_loop_a' }, { 'rcmjosh1', 'idle' },
+}
+
+local function clerkMoves(ped, seed, turn)
+    local does = CLERK_DOES[SharedDice(seed, turn)(#CLERK_DOES)]
+    if lib.requestAnimDict(does[1], 3000) and DoesEntityExist(ped) then
+        TaskPlayAnim(ped, does[1], does[2], 2.0, 2.0, -1, 1, 0.0, false, false, false)
+        RemoveAnimDict(does[1])
+    end
+end
+
+local function lookAfterSeats(stop, sitters, peds, here)
     while here() do
         local me, clock = GetEntityCoords(PlayerPedId()), GetNetworkTimeAccurate()
         for _, s in ipairs(sitters) do
-            local bench = stop.benches[s.bench]
             if not s.ped then
-                if #(me - bench.xyz) < 60.0 then
-                    s.ped = seatSomebody(stop, s)
+                if #(me - s.near) < (s.make == seatSomebody and 60.0 or 40.0) then
+                    s.ped = s.make(stop, s)
                     if s.ped then
                         peds[#peds + 1] = s.ped
                         if not here() then return RemovePerson(s.ped) end
                     end
                 end
             elseif DoesEntityExist(s.ped) then
-                if not IsEntityPlayingAnim(s.ped, s.dict, 'base', 3) then sit(s.ped, s.dict) end
                 local turn = (clock + s.seed % SIT_TURN_MS) // SIT_TURN_MS
+                if not s.stands and not IsEntityPlayingAnim(s.ped, s.dict, 'base', 3) then sit(s.ped, s.dict) end
                 if s.turn ~= turn then
                     s.turn = turn
-                    TakeInHand(s.ped, SIT_DOES[SharedDice(s.seed, turn)(#SIT_DOES)])
+                    if s.stands then clerkMoves(s.ped, s.seed, turn)
+                    else TakeInHand(s.ped, SIT_DOES[SharedDice(s.seed, turn)(#SIT_DOES)]) end
                 end
                 local who = nearestPlayer(GetEntityCoords(s.ped), 5.0)
                 if who then TaskLookAtEntity(s.ped, who, 2500, 2048, 3) end
@@ -446,9 +528,29 @@ local function putThere(stop, point)
                 bench = bench % #stop.benches + 1
             end
             used[bench * 10 + place] = true
-            sitters[#sitters + 1] = { bench = bench, place = place, model = crowd.people[n], seed = seed + n * 31 }
+            sitters[#sitters + 1] = { make = seatSomebody, near = stop.benches[bench].xyz, bench = bench, place = place, model = crowd.people[n], seed = seed + n * 31 }
             models[#models + 1] = crowd.people[n]
         end
+    end
+    -- and inside the station: the names after those, one on the round bench, the rest on the chairs
+    if stop.hall then
+        local hall, dice, used = stop.hall, SharedDice(seed, 10), {}
+        local first = most + 5
+        for n = first + 1, math.min(#crowd.people, first + dice(4, 6)) do
+            local round = n == first + 1
+            local all = round and hall.rounds or hall.chairs
+            local chair, place = dice(#all), round and dice(8) or dice(2) == 1 and 1 or 3
+            for _ = 1, #all do
+                if round or not used[chair * 10 + place] then break end
+                chair = chair % #all + 1
+            end
+            if not round then used[chair * 10 + place] = true end
+            sitters[#sitters + 1] = { make = seatInside, near = all[chair].xyz, chair = all[chair], round = round, place = place,
+                model = crowd.people[n], seed = seed + n * 31 }
+            models[#models + 1] = crowd.people[n]
+        end
+        sitters[#sitters + 1] = { make = clerkInside, near = hall.windows[1].xyz, model = hall.clerk, seed = seed + 7 }
+        models[#models + 1] = hall.clerk
     end
     peds.models = models
     CrowdIsHere(models, true)
@@ -483,7 +585,7 @@ local function putThere(stop, point)
     end
     lib.print.info(('platform %s (%s): %s; %d of %d spots usable, the rest %s'):format(stop.key, stop.area,
         table.concat(models, ', '), count, #stop.spots, json.encode(why)))
-    if #sitters > 0 then CreateThread(function() lookAfterBenches(stop, sitters, peds, here) end) end
+    if #sitters > 0 then CreateThread(function() lookAfterSeats(stop, sitters, peds, here) end) end
     lookAfter(stop, people, here)
 end
 
