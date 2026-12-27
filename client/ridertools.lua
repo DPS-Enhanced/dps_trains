@@ -311,6 +311,7 @@ local function spawnRider(carriage, off, roll, model)
     SetEntityVisible(ped, false, false)
     FreezeEntityPosition(ped, true)
     DressPerson(ped, roll)
+    JustWaiting(ped)
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
     FreezeEntityPosition(ped, false)
@@ -338,9 +339,25 @@ local function dressTrain(engine)
     -- each rider has dice of its own, so one that fails to load here does not change the others.
     local train = from.seed
     local headModel = GetEntityArchetypeName(engine) or ''
+    local seated = {}       -- the cars people can sit in
+    for at, c in ipairs(cars) do
+        if headModel == 'metrotrain' or c ~= engine and coachSeatsFor(c) then seated[#seated + 1] = at end
+    end
+    -- How many in a car: late at night a few for the whole train, spread by the dice.
+    local function ridersIn(at)
+        if from.riders then
+            local n = 0
+            for k = 1, from.riders do
+                if seated[SharedDice(train, 900 + k)(#seated)] == at then n = n + 1 end
+            end
+            return math.min(n, RIDERS.maxPerCar)
+        end
+        local car = from.car or { RIDERS.minPerCar, RIDERS.maxPerCar }
+        return SharedDice(train, at)(car[1], math.min(car[2], RIDERS.maxPerCar))
+    end
     if headModel == 'metrotrain' then
         for at, c in ipairs(cars) do
-            for i = 1, SharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
+            for i = 1, ridersIn(at) do
                 local roll = SharedDice(train, at, i)
                 local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll, from.people[(at - 1) * RIDERS.maxPerCar + i])
                 if ped then
@@ -355,7 +372,7 @@ local function dressTrain(engine)
             if c ~= engine and coachSeatsFor(c) then
                 local taken = {}
                 takenSeats[c] = taken
-                for i = 1, SharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
+                for i = 1, ridersIn(at) do
                     local roll = SharedDice(train, at, i)
                     local off, n = seatOffsetFor(c, taken, roll)
                     local ped = spawnRider(c, off, roll, from.people[(at - 2) * RIDERS.maxPerCar + i])   -- nobody in the engine

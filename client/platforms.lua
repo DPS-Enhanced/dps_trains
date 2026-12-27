@@ -5,7 +5,6 @@
 -- everybody sees the same people do the same things: wait, read their phone, talk in pairs, walk
 -- up and down, look at who comes near and at the train, and run when there is shooting.
 
-local PEOPLE   = { 3, 7 }       -- on one platform
 local OUTSIDE  = 110.0          -- metres from the stop, a station in the open
 local INSIDE   = 80.0           -- and one below ground
 local LOOK_MS  = 700            -- between looks at the ground while the station loads
@@ -554,8 +553,8 @@ local function putThere(stop, point)
     end
 
     -- where everybody stands, before anybody is made
-    local most = PEOPLE[2]
-    local want, plan = math.min(roll(PEOPLE[1], most), #crowd.people), {}
+    local most = crowd.stand
+    local want, plan = math.min(most, #crowd.people), {}
     for _, i in ipairs(order) do
         if #plan >= want then break end
         if floors[i] then
@@ -583,7 +582,7 @@ local function putThere(stop, point)
     local sitters = {}
     if stop.benches then
         local dice, used = SharedDice(seed, 9), {}
-        for n = most + 1, math.min(#crowd.people, most + dice(3, 5)) do
+        for n = most + 1, math.min(#crowd.people, most + crowd.bench) do
             local bench, place = dice(#stop.benches), dice(2) == 1 and 1 or 3
             for _ = 1, #stop.benches do
                 if not used[bench * 10 + place] then break end
@@ -597,8 +596,8 @@ local function putThere(stop, point)
     -- and inside the station: the names after those, one on the round bench, the rest on the chairs
     if stop.hall then
         local hall, dice, used = stop.hall, SharedDice(seed, 10), {}
-        local first = most + 5
-        for n = first + 1, math.min(#crowd.people, first + dice(4, 6)) do
+        local first = most + crowd.bench
+        for n = first + 1, math.min(#crowd.people, first + crowd.hall) do
             local round = n == first + 1
             local all = round and hall.rounds or hall.chairs
             local chair, place = dice(#all), round and dice(8) or dice(2) == 1 and 1 or 3
@@ -641,6 +640,7 @@ local function putThere(stop, point)
             SetBlockingOfNonTemporaryEvents(ped, true)
             SetPedCombatAttributes(ped, 17, true)       -- runs, never fights
             SetPedDropsWeaponsWhenDead(ped, false)
+            JustWaiting(ped)
             people[#people + 1] = p
         end
     end
@@ -648,6 +648,7 @@ local function putThere(stop, point)
         for _, ped in ipairs(peds) do RemovePerson(ped) end
         return
     end
+    lib.print.info(('platform %s: %s crowd, clock here %02d:%02d'):format(stop.key, crowd.time, GetClockHours(), GetClockMinutes()))
     lib.print.info(('platform %s (%s): %s; %d of %d spots usable, the rest %s'):format(stop.key, stop.area,
         table.concat(models, ', '), count, #stop.spots, json.encode(why)))
     if #sitters > 0 then CreateThread(function() lookAfterSeats(stop, sitters, peds, here) end) end

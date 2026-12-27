@@ -71,6 +71,12 @@ function TakeInHand(ped, name)
     held[ped] = { obj = obj, dict = how.dict, clip = how.clip }
 end
 
+-- A gang member at a station is only waiting: no gun, no quarrel with players or other gangs.
+function JustWaiting(ped)
+    RemoveAllPedWeapons(ped, true)
+    SetPedRelationshipGroupHash(ped, IsPedMale(ped) and `CIVMALE` or `CIVFEMALE`)
+end
+
 -- Somebody made out of sight comes into view softly.
 function ShowPerson(ped)
     SetEntityAlpha(ped, 0, false)
