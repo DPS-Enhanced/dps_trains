@@ -317,7 +317,7 @@ local function iterateTrains()
                 headwayState[a.id] = nil
                 if a.SetHeadwayHold then a:SetHeadwayHold(false) end
                 if a.SetGhostHold then a:SetGhostHold(false) end
-                local resumeSpeed = DPS_ZoneSpeed and DPS_ZoneSpeed(a.trackIndex, a.currentNode, a.speed) or a.speed
+                local resumeSpeed = DPS_LineSpeed and DPS_LineSpeed(a) or a.speed
                 if state then state:set("trainSpeed", resumeSpeed, true) end
                 lib.print.debug(("Train %i resuming, headway clear"):format(a.id))
             end

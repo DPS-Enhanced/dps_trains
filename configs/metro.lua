@@ -51,11 +51,11 @@ config.startLocations = {
 }
 
 if TrainVariations.bulletOn then
-    -- THE BIG LOOP (track 0): two AERION bullet trains, half the loop apart (Damon 2026-12-05).
-    -- 28 m/s is the top: above 30 the game's train sync breaks for other players.
+    -- THE BIG LOOP (track 0): two AERION bullet trains, half the loop apart. The speed on
+    -- the way round is set in server/CTrain.lua (SPEED_ZONES, OPEN_SPEED).
     -- Only while prompt_train_bullet runs (shared/variations.lua).
-    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 28.0}
-    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(627.972, -1309.900, 20.642), direction = true, speed = 28.0}
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 29.5}
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(1364.100, -951.286, 56.269), direction = true, speed = 29.5}
 end
 
 if TrainVariations.streakOn then

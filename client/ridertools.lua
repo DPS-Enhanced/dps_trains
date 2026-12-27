@@ -25,7 +25,7 @@ local function isTrain(veh)
 end
 
 -- Engines that carry no passengers: boarding looks past them to the nearest coach.
-local NO_BOARDING = { [`streak42`] = true }
+local NO_BOARDING = { [`streak42`] = true, [`prompt_bt_tail`] = true }
 
 local function nearestCarriage(maxDist, boarding)
     local pos = GetEntityCoords(PlayerPedId())
@@ -33,6 +33,8 @@ local function nearestCarriage(maxDist, boarding)
     for _, veh in ipairs(GetGamePool('CVehicle')) do
         if isTrain(veh) and not (boarding and NO_BOARDING[GetEntityModel(veh)]) then
             local d = #(GetEntityCoords(veh) - pos)
+            -- the bullet cars are long, with their doors near the ends
+            if boarding and BulletCoaches[GetEntityArchetypeName(veh) or ''] then d = d - 4.0 end
             if d < bestDist then best, bestDist = veh, d end
         end
     end
@@ -51,20 +53,35 @@ local FREIGHT_SEATS = {
     tankercar    = { z = 2.55, spread = 3.5, lateral = 0.5 },  -- on the tank
 }
 
--- The seats of a passenger coach (configs/metro.lua coachSeats), or nil for any other car.
+-- The seats of a passenger coach (configs/metro.lua coachSeats, or the bullet train's own from
+-- client/bullet.lua), or nil for any other car.
 local function coachSeatsFor(carriage)
-    return config.metro.coachSeats[GetEntityArchetypeName(carriage) or '']
+    local model = GetEntityArchetypeName(carriage) or ''
+    local bullet = BulletCoaches[model]
+    return bullet and bullet.seats or config.metro.coachSeats[model]
 end
+
+local function sitDown(ped, carriage, off)
+    local bullet = BulletCoaches[GetEntityArchetypeName(carriage) or '']
+    local dict, clip = bullet and bullet.dict or SIT_DICT, bullet and bullet.clip or SIT_ANIM
+    AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
+    lib.requestAnimDict(dict, 3000)
+    TaskPlayAnim(ped, dict, clip, 8.0, 8.0, -1, 1, 1.0, false, false, false)
+end
+
+local takenSeats = {}   -- [coach] = { [seat number] = true }, the seats local NPC riders sit in
 
 -- taken: seat numbers already used in this coach, so two riders never share one.
 local function seatOffsetFor(carriage, taken)
     local coach = coachSeatsFor(carriage)
     if coach then
         local n = math.random(#coach)
-        if taken then
-            while taken[n] do n = n % #coach + 1 end
-            taken[n] = true
+        local used = taken or takenSeats[carriage] or {}
+        for _ = 1, #coach do
+            if not used[n] then break end
+            n = n % #coach + 1
         end
+        if taken then taken[n] = true end
         local s = coach[n]
         return { x = s.x, y = s.y, z = s.z, h = s.w }
     end
@@ -103,9 +120,7 @@ local function doBoard()
         end
     end
     local off = seatOffsetFor(carriage)
-    AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
-    lib.requestAnimDict(SIT_DICT, 3000)
-    TaskPlayAnim(ped, SIT_DICT, SIT_ANIM, 8.0, 8.0, -1, 1, 1.0, false, false, false)
+    sitDown(ped, carriage, off)
     seated = { carriage = carriage }
 end
 
@@ -122,6 +137,8 @@ end
 -- Where to step off a car: of its two sides, the one nearer the closest station, so you land
 -- on the platform (Damon 2026-12-06: it let him out on the wrong side). nil if no station near.
 local function platformSide(c)
+    local open = BulletStepOff and BulletStepOff(c)   -- the bullet train knows which doors are open
+    if open then return open end
     local station = nearestStation(GetEntityCoords(c))
     if not station then return nil end
     local right = GetOffsetFromEntityInWorldCoords(c, 2.5, 0.0, 0.5)
@@ -279,9 +296,7 @@ local function spawnRider(carriage, off)
     if not DoesEntityExist(ped) then return nil end
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
-    AttachEntityToEntity(ped, carriage, 0, off.x, off.y, off.z, 0.0, 0.0, off.h or 90.0, false, true, false, true, 2, true)
-    lib.requestAnimDict(SIT_DICT, 3000)
-    TaskPlayAnim(ped, SIT_DICT, SIT_ANIM, 8.0, 8.0, -1, 1, 1.0, false, false, false)
+    sitDown(ped, carriage, off)
     return ped
 end
 
@@ -306,10 +321,11 @@ local function dressTrain(engine)
                 Wait(50)
             end
         end
-    elseif headModel == 'streak42' then
+    elseif headModel == 'streak42' or headModel == 'prompt_bt_head' then
         for _, c in ipairs(cars) do
-            if coachSeatsFor(c) then
+            if c ~= engine and coachSeatsFor(c) then
                 local taken = {}
+                takenSeats[c] = taken
                 for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
                     local ped = spawnRider(c, seatOffsetFor(c, taken))
                     if ped then entry.peds[#entry.peds + 1] = ped end
@@ -344,7 +360,7 @@ CreateThread(function()
                 for _, ped in ipairs(entry.peds) do
                     if DoesEntityExist(ped) then DeleteEntity(ped) end
                 end
-                for _, c in ipairs(entry.members) do carriageOwner[c] = nil end
+                for _, c in ipairs(entry.members) do carriageOwner[c], takenSeats[c] = nil, nil end
                 dressedTrains[engine] = nil
             end
         end

@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.1.0'
+version '2.2.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -28,6 +28,7 @@ client_scripts {
     'client/drive.lua',
     'client/announce.lua',  -- DPS 2026-10-31: metro station announcements, spoken through dps-voice
     'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
+    'client/bullet.lua',        -- DPS 2026-12-26: the bullet train's doors, seats and lamps; before ridertools
     'client/ridertools.lua',    -- DPS 2026-12-06: board, ride, get off, NPC riders, /traindoors (was dps-traintools)
     'client/transitapp.lua'     -- DPS 2026-12-06: the Transit phone app on sd-phone (was dps-transitapp)
 }
