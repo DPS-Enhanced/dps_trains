@@ -237,6 +237,10 @@ local MEASURED = {
     },
 }
 
+-- Halls the game's own people must stay out of, corner to corner, where the stop has no `hall` yet.
+local LOS_SANTOS = { low = vec3(741.1, -578.8, 26.9), high = vec3(758.6, -528.8, 37.5) }
+local BUILDINGS = { ['0:2357'] = LOS_SANTOS, ['0:2925'] = LOS_SANTOS }
+
 local ROW   = 4.0       -- metres between spots along the track
 local RANGE = { metro = { 6.0, 50.0 }, country = { 14.0, 78.0 } }
 
@@ -300,7 +304,8 @@ function AddPlatforms(trackIndex, track)
             if mid then
                 platforms[#platforms + 1] = { key = key, area = areaOfStation(station.coords),
                     centre = vec3(mid.x, mid.y, mid.z + 1.0), below = trackIndex == 3, spots = spots,
-                    floor = line and line.from and line.from.z, bench = line and line.bench, benches = line and line.benches, hall = line and line.hall }
+                    floor = line and line.from and line.from.z, bench = line and line.bench, benches = line and line.benches, hall = line and line.hall,
+                    building = BUILDINGS[key] }
             end
         end
     end
