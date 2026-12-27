@@ -7,8 +7,8 @@
 --     keeps them until the car is gone. Nobody sees a train go by with holes in it.
 --   * Every door is attached to its car, so it moves as one piece with it at any speed.
 --   * Side doors are shut while the train rolls. At a station the platform side slides open.
---   * The doors between cars open for a player who walks up to them. Cab doors and the loading
---     ramp at the back of the last car stay shut.
+--   * The doors between cars open for any player who walks up to them, in everybody's game. Cab
+--     doors and the loading ramp at the back of the last car stay shut.
 --
 -- Where each door, seat and lamp goes is read from the pack's own train_pack.lua when the
 -- game starts, so none of the pack's data is in this resource. Doors are local objects:
@@ -27,6 +27,7 @@ local SCAN_MS     = 250     -- how soon a new car gets its doors
 local DRAW_DIST   = 600     -- metres; the cars themselves are drawn to 500
 local SLIDE_MS    = 900     -- one full slide
 local WALK_UP     = 2.2     -- metres from a door between cars
+local DOORS_SEEN  = 80.0    -- metres from you that the doors between cars are worked
 local STANDING    = 0.5     -- m/s; faster than this is rolling, and the side doors shut
 local LAMP_DIST   = 45.0    -- metres from the camera
 local NOSE_DIST   = 150.0
@@ -253,19 +254,45 @@ local function scan()
     end
 end
 
+-- Everybody on their feet near here, looked up ten times a second. A door between cars opens for
+-- any of them, so nobody is seen walking through a shut door.
+local walkers, walkersAt = {}, 0
+
+local function whoIsWalking(me)
+    local now = GetGameTimer()
+    if now - walkersAt < 100 then return walkers end
+    walkersAt, walkers = now, {}
+    for _, player in ipairs(GetActivePlayers()) do
+        local ped = GetPlayerPed(player)
+        if ped ~= 0 and not IsEntityAttached(ped) then
+            local at = GetEntityCoords(ped)
+            if #(at - me) < DOORS_SEEN then walkers[#walkers + 1] = at end
+        end
+    end
+    return walkers
+end
+
+local function anyoneAt(spot)
+    for i = 1, #walkers do
+        if #(spot - walkers[i]) < WALK_UP then return true end
+    end
+    return false
+end
+
 -- What every door should be doing now. Returns true while any door still has to move.
 local function decide()
     local me = GetEntityCoords(PlayerPedId())
+    whoIsWalking(me)
     local moving = false
     for car, entry in pairs(cars) do
         local side = entry.engine and platform[entry.engine]
-        local near = DoesEntityExist(car) and #(GetEntityCoords(car) - me) < 20.0
+        local near = DoesEntityExist(car) and #(GetEntityCoords(car) - me) < DOORS_SEEN
         for _, door in pairs(entry.doors) do
             local want = 0.0
             if door.spec.kind == 'side' then
                 if side == 'both' or side == (door.spec.left and 'l' or 'r') then want = 1.0 end
             elseif door.spec.kind == 'between' and near then
-                if #(GetWorldPositionOfEntityBone(car, door.bone) + vec3(0.0, 0.0, 1.0) - me) < WALK_UP then want = 1.0 end
+                if #walkers > 0 and anyoneAt(GetWorldPositionOfEntityBone(car, door.bone) + vec3(0.0, 0.0, 1.0)) then want = 1.0 end
             end
             door.want = want
             if door.open ~= want then moving = true end
