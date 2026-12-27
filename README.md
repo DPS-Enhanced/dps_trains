@@ -42,7 +42,7 @@ tracking that everything here is built on. This is the Enhanced build of
   a player's game, at any distance, and each door is attached to its car, so it
   moves with it as one piece. Side doors are shut while the train rolls and the
   platform side opens at a station (`side` in `data/tracks-0.lua`). The doors
-  between cars open for a player who walks up. Where everything goes is read from the pack's own `train_pack.lua`
+  between cars open for any player who walks up, and everybody sees them open. Where everything goes is read from the pack's own `train_pack.lua`
   when the game starts; none of the pack's data or code is here. `/bulletdoors`
   prints what your game has put on each car.
 - **You walk on and off the bullet train** (2.3.0, `client/bulletseats.lua`).
@@ -458,6 +458,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **27 December 2026. 2.4.0.** Every player sees the same train. The doors between cars open in everybody's game when any player walks up to them. The NPC riders are the same people in the same seats for everyone, on every train. Not yet seen in game by two players.
 - **27 December 2026. 2.3.3.** Standing up on the moving bullet train no longer drops you through the floor. Not yet seen in game.
 - **27 December 2026. 2.3.2.** Passenger trains no longer stop at Lumber Mill. It is off the map, the arrivals board and the announcements too.
 - **27 December 2026. 2.3.1.** The bullet train's last car has its back wall, the loading ramp. Doors open on both sides at Paleto Bay. The seats know each car by its model number, not its name, because `[E] Sit` did not work in game. Not yet seen in game.

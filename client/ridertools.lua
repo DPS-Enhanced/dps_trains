@@ -41,7 +41,19 @@ local function nearestCarriage(maxDist, boarding)
     return best
 end
 
-local function randomSide() return math.random(0, 1) == 0 and 1 or -1 end
+local function randomSide(roll) return roll(0, 1) == 0 and 1 or -1 end
+
+-- Dice that fall the same in every player's game: the same seeds give the same rolls, so everybody
+-- sees the same NPC riders in the same seats. Called like math.random.
+local function sharedDice(...)
+    local s = 2166136261
+    for _, seed in ipairs({ ... }) do s = ((s ~ seed) * 16777619) & 0xFFFFFFFF end
+    return function(a, b)
+        if not b then a, b = 1, a end
+        s = (s * 1664525 + 1013904223) & 0xFFFFFFFF
+        return a + (s >> 8) % (b - a + 1)
+    end
+end
 
 -- Where to put a rider on each of the game's own cars. Tune any of these by standing on
 -- the spot and running /seatmark, which prints the model and the offset.
@@ -85,11 +97,12 @@ function ClearNpcSeat(carriage, n)
 end
 
 -- taken: seat numbers already used in this coach, so two riders never share one.
--- Returns the spot and, in a coach, the seat number.
-local function seatOffsetFor(carriage, taken)
+-- Returns the spot and, in a coach, the seat number. roll: sharedDice for an NPC rider.
+local function seatOffsetFor(carriage, taken, roll)
+    roll = roll or math.random
     local coach = coachSeatsFor(carriage)
     if coach then
-        local n = math.random(#coach)
+        local n = roll(#coach)
         local used = taken or takenSeats[carriage] or {}
         for _ = 1, #coach do
             if not used[n] then break end
@@ -107,19 +120,19 @@ local function seatOffsetFor(carriage, taken)
     if model == 'metrotrain' then
         local seats = config.metro and config.metro.seatOffsets
         if seats and #seats > 0 then
-            local s = seats[math.random(#seats)]
+            local s = seats[roll(#seats)]
             return { x = s.x, y = s.y, z = s.z, h = s.w }
         end
-        return { x = 0.9 * randomSide(), y = math.random(-60, 60) / 10.0, z = 1.0, h = 90.0 }
+        return { x = 0.9 * randomSide(roll), y = roll(-60, 60) / 10.0, z = 1.0, h = 90.0 }
     elseif model == 'freight' then
         -- engine cab: high floor, near the rear of the cab
-        return { x = 0.55 * randomSide(), y = 5.5, z = 1.35, h = 90.0 }
+        return { x = 0.55 * randomSide(roll), y = 5.5, z = 1.35, h = 90.0 }
     end
     local fs = FREIGHT_SEATS[model]
     if fs then
-        return { x = fs.lateral * randomSide(), y = math.random(-fs.spread * 10, fs.spread * 10) / 10.0, z = fs.z, h = 90.0 }
+        return { x = fs.lateral * randomSide(roll), y = roll(math.floor(-fs.spread * 10), math.floor(fs.spread * 10)) / 10.0, z = fs.z, h = 90.0 }
     end
-    return { x = 0.9 * randomSide(), y = math.random(-60, 60) / 10.0, z = 0.6, h = 90.0 }
+    return { x = 0.9 * randomSide(roll), y = roll(-60, 60) / 10.0, z = 0.6, h = 90.0 }
 end
 
 local function doBoard()
@@ -303,13 +316,32 @@ local RIDERS = {
 local dressedTrains = {}   -- [engine] = { peds = {...}, members = {...} }
 local carriageOwner = {}   -- [carriage] = engine, so a train is dressed once
 
-local function spawnRider(carriage, off)
-    local hash = lib.requestModel(RIDERS.models[math.random(#RIDERS.models)], 3000)
+-- The game dresses a new ped at random, so the rider's look is rolled too.
+local function dressRider(ped, roll)
+    for part = 0, 11 do
+        local kinds = GetNumberOfPedDrawableVariations(ped, part)
+        if kinds > 0 then
+            local kind = roll(0, kinds - 1)
+            local colours = GetNumberOfPedTextureVariations(ped, part, kind)
+            local colour = colours > 0 and roll(0, colours - 1) or 0
+            if colours > 0 and IsPedComponentVariationValid(ped, part, kind, colour) then
+                SetPedComponentVariation(ped, part, kind, colour, 0)
+            else
+                SetPedComponentVariation(ped, part, 0, 0, 0)
+            end
+        end
+    end
+    ClearAllPedProps(ped)
+end
+
+local function spawnRider(carriage, off, roll)
+    local hash = lib.requestModel(RIDERS.models[roll(#RIDERS.models)], 3000)
     if not hash then return nil end
     local pos = GetEntityCoords(carriage)
     local ped = CreatePed(4, hash, pos.x, pos.y, pos.z + 1.0, 0.0, false, false)  -- local ped
     SetModelAsNoLongerNeeded(hash)
     if not DoesEntityExist(ped) then return nil end
+    dressRider(ped, roll)
     SetEntityInvincible(ped, true)
     SetBlockingOfNonTemporaryEvents(ped, true)
     sitDown(ped, carriage, off)
@@ -328,23 +360,28 @@ local function dressTrain(engine)
         entry.members[#entry.members + 1] = c
         carriageOwner[c] = engine
     end
+    -- The train's network number is the same in every player's game. Each car and each rider has
+    -- dice of its own, so one that fails to load here does not change the others.
+    local train = NetworkGetEntityIsNetworked(engine) and NetworkGetNetworkIdFromEntity(engine) or 0
     local headModel = GetEntityArchetypeName(engine) or ''
     if headModel == 'metrotrain' then
-        for _, c in ipairs(cars) do
-            for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
-                local ped = spawnRider(c, seatOffsetFor(c))
+        for at, c in ipairs(cars) do
+            for i = 1, sharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
+                local roll = sharedDice(train, at, i)
+                local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll)
                 if ped then entry.peds[#entry.peds + 1] = ped end
                 Wait(50)
             end
         end
     elseif headModel == 'streak42' or GetEntityModel(engine) == `prompt_bt_head` then
-        for _, c in ipairs(cars) do
+        for at, c in ipairs(cars) do
             if c ~= engine and coachSeatsFor(c) then
                 local taken = {}
                 takenSeats[c] = taken
-                for _ = 1, math.random(RIDERS.minPerCar, RIDERS.maxPerCar) do
-                    local off, n = seatOffsetFor(c, taken)
-                    local ped = spawnRider(c, off)
+                for i = 1, sharedDice(train, at)(RIDERS.minPerCar, RIDERS.maxPerCar) do
+                    local roll = sharedDice(train, at, i)
+                    local off, n = seatOffsetFor(c, taken, roll)
+                    local ped = spawnRider(c, off, roll)
                     if ped then
                         entry.peds[#entry.peds + 1] = ped
                         taken[n] = ped
@@ -353,9 +390,10 @@ local function dressTrain(engine)
                 end
             end
         end
-    elseif headModel == 'freight' and #cars > 1 and math.random(100) <= RIDERS.stowawayChance then
+    elseif headModel == 'freight' and #cars > 1 and sharedDice(train, 0)(100) <= RIDERS.stowawayChance then
         local c = cars[#cars]
-        local ped = spawnRider(c, seatOffsetFor(c))
+        local roll = sharedDice(train, #cars, 1)
+        local ped = spawnRider(c, seatOffsetFor(c, nil, roll), roll)
         if ped then entry.peds[#entry.peds + 1] = ped end
     end
 end
