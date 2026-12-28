@@ -246,6 +246,17 @@ end
 ---@param value boolean
 function Train:SetHeadwayHold(value)
     self.private.headwayHold = value or nil
+    self.private.appliedZoneSpeed = nil   -- the speed for this spot, braking for a stop too, is sent again after the hold
+end
+
+---What the last entity of this train was told and where it stopped. A new entity starts without it: with
+---the old notes it took the next stop for one it had made already, and drove through.
+function Train:ForgetEntity()
+    self.private.servedStation = nil
+    self.private.approachSlow = nil
+    self.private.appliedZoneSpeed = nil
+    self.private.dwellUntil = nil
+    self.private.lastNode = nil
 end
 
 ---Ghost headway hold (ghosts have no state bag to set a speed on; they simply
@@ -541,6 +552,7 @@ function Train:RegisterEntity(source, trainNetId, carriagesNetIds, npc, reported
 
     self.handle = train
     self.netId = trainNetId
+    self:ForgetEntity()
 
     local state = self:getState()
 
@@ -588,7 +600,7 @@ function Train:RegisterEntity(source, trainNetId, carriagesNetIds, npc, reported
         state:set("trainBlips", self.id, true)
     end
 
-    state:set("trainSpeed", self.speed, true)
+    state:set("trainSpeed", self.private.headwayHold and 0.0 or self.speed, true)
     state:set("trainState", 0, true)
 
     if npc and not config.general.useServerSetter then
@@ -857,6 +869,8 @@ function Train:Update(time)
         if self.stopsAtStation and not self.isPlayerDriven and self.track:hasStationInformation() then
             local stationIndex, distanceToStation = self.track:getClosestStation(self.currentNode, self.direction, self.direction)
             local now = GetGameTimer()
+            local lastNode = self.private.lastNode
+            self.private.lastNode = self.currentNode
 
             -- DPS station-stop cycle: upstream only slowed trains near stations;
             -- this adds the actual stop, dwell, doors and departure.
@@ -978,6 +992,13 @@ function Train:Update(time)
                         atStationNode = true
                         break
                     end
+                    -- It rolled over the stop since the last look: halt now, a little late, and never not at all.
+                    if sn and not skip[sn] and lastNode and lastNode < sn and ahead < 0 and ahead >= -4 and self.private.servedStation ~= sn then
+                        atStationNode = true
+                        stationIndex = sn
+                        lib.print.info(("Train %i rolled over stop %i at %.1f m/s, halted at node %i"):format(self.id, sn, trainSpeed, self.currentNode))
+                        break
+                    end
                 end
             end
 
@@ -1034,7 +1055,7 @@ function Train:Update(time)
             -- Stepping the target down over half a kilometre lets the engine
             -- decelerate on its own curve, which both stops the train and looks
             -- like a train slowing rather than snapping to a new speed.
-            if state and not self.private.servedStation then
+            if state and not self.private.servedStation and not self.private.headwayHold then
                 local want
                 if distanceToStation <= 60.0 then
                     want = 3.0
@@ -1046,6 +1067,7 @@ function Train:Update(time)
                     want = 22.0
                 end
 
+                if want then want = math.min(want, DPS_LineSpeed(self)) end   -- never faster than the line is here
                 if want and self.private.appliedZoneSpeed ~= want then
                     self.private.approachSlow = true
                     self.private.appliedZoneSpeed = want
@@ -1155,6 +1177,7 @@ function Train:Remove()
     -- A replacement entity is always created facing self.direction, so the
     -- reverse sign must not outlive this one.
     reverseSign[self.id] = nil
+    self:ForgetEntity()
     if self.handle then
         if DeleteTrain then
             DeleteTrain(self.handle)
