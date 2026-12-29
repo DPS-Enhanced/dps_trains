@@ -26,7 +26,7 @@ end
 
 local said = {}           -- "index:phase" -> GetGameTimer() when it was asked for
 
-local function onTrain()
+function RidingTrain()   -- client/stationpa.lua asks too
     local ped = PlayerPedId()
     -- Walking around inside the bullet train counts as riding.
     if BulletCarAt and BulletCarAt(GetEntityCoords(ped)) then return true end
@@ -49,7 +49,7 @@ CreateThread(function()
     while true do
         local wait = 2000
 
-        if onTrain() then
+        if RidingTrain() then
             wait = 700
             local me = GetEntityCoords(PlayerPedId())
             -- Nearest station wins, so two platforms close together cannot both fire.

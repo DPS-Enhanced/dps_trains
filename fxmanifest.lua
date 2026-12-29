@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.11.1'
+version '2.12.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -22,12 +22,14 @@ shared_script '@ox_lib/init.lua'
 shared_script 'shared/variations.lua'  -- DPS Enhanced: which train set each line runs, one place for both sides
 
 shared_script 'shared/stations.lua'  -- DPS 2026-10-31: one station list for both the client's proximity test and the server's names, so they cannot drift apart
+shared_script 'shared/stationlines.lua'  -- DPS 2026-12-28: what the station speakers say, for both sides
 
 client_scripts {
     'client/main.lua',
     'client/stationblips.lua',  -- DPS: small short-range STOP blips only; no moving vehicle blips
     'client/drive.lua',
     'client/announce.lua',  -- DPS 2026-10-31: metro station announcements, spoken through dps-voice
+    'client/stationpa.lua',  -- DPS 2026-12-28: the station speakers; after announce
     'client/stationclear.lua',  -- DPS 2026-12-06: hides the farm fence on station platforms (was dps-stationclear)
     'client/bullet.lua',        -- DPS 2026-12-26: the bullet train's doors, seats and lamps; before ridertools
     'client/crowd.lua',         -- DPS 2026-12-27: who the NPC people are; before ridertools and platforms
@@ -55,6 +57,7 @@ server_scripts
     'server/CTracks.lua',
     'server/crowd.lua',  -- DPS 2026-12-27: which area's people ride a train; before CTrain
     'server/CTrain.lua',
+    'server/stationpa.lua',  -- DPS 2026-12-28: when the station speakers say what; before main
     'server/main.lua',
     'server/parser/tracks.lua',
     'server/parser/trains.lua',

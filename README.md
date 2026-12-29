@@ -167,7 +167,8 @@ all inside it.
 | `prompt_train_bullet` | optional | bullet trains on the big loop, with one freight, in place of the Streak |
 | `sd-phone` | optional | the Transit app on the phone |
 | `dps_core` | optional | the train set check line goes to the server log |
-| `dps-voice` | optional | spoken station announcements |
+| `dps-voice` | optional | the voice you hear on the train |
+| `prompt_audio` | optional | the recorded words for the station speakers |
 | `ox_target` | optional | "Drive Train" and "Sit in Seat" on the third eye |
 
 **On its own.** With `ox_lib` and `dps_npc` you get three metros on the city line and two of
@@ -477,6 +478,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **28 December 2026. 2.12.0.** Station speakers at Los Santos, Sandy Shores and Paleto Bay: a chime and the words for the train that is really coming, 5 and 2 minutes before, when it comes in (with its track in Los Santos) and when it leaves. Everybody at the station hears the same line at the same moment, from the nearest speaker; people on the train hear the train's own voice instead. Uses the recordings in `prompt_audio`; without it the stations stay silent. Test: `lua5.4 tests/stationlines.lua`. Not yet heard in game.
 - **28 December 2026. 2.11.1.** A passenger train could drive through a stop, seen at Los Santos on the way in: a train that came back into view still thought it had made that stop. It starts fresh now, brakes again after waiting for a train ahead, and halts when it rolls over a stop. Not yet seen in game.
 - **27 December 2026. 2.11.0.** The big Los Santos station is staffed and full: customer service at the ticket desk, two guards, a cleaner, travellers at the ticket machines, people in groups and alone on both floors, and people on the benches inside and on both platforms. Never fewer than 10 inside and 7 on each platform, up to 22 and 14 in the rush; rough company late at night. Two of our own add-on people (dps_extrapeds) are inside at a time. Its hours are `stopTimes` in `data/crowds.lua`. Not yet seen in game.
 - **27 December 2026. 2.10.4.** At Los Santos the northbound train opens its doors on the left, where its platform is; it opened them towards the other track. People wait on that platform now too. Not yet seen in game.

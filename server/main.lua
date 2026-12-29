@@ -263,6 +263,7 @@ if GetConvar("sv_entityLockdown", "inactive"):lower() == "inactive" then
     end)
 end
 
+local speakersFault = false
 local function iterateTrains()
     local blipData = {}
     for i=1, #trackingTrains do
@@ -411,6 +412,14 @@ local function iterateTrains()
     -- begins. The old pass here re-wrote private.dwellUntil after the fact and
     -- could only ever see materialised trains, so the fleet ran unregulated
     -- whenever nobody was near it (which is most of the time).
+
+    -- The speakers at the three big stations (server/stationpa.lua). A fault there must never stop a train.
+    local okPA, errPA = pcall(DPS_StationSpeakers, trackingTrains)
+    if not okPA and not speakersFault then
+        speakersFault = true
+        lib.print.warn(('Station speakers are off until the next restart: %s'):format(errPA))
+        DPS_StationSpeakers = function() end
+    end
 
     if blipData and config.general.showTrainBlips then
         if sv_enableNetEventReassembly then
