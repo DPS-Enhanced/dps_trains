@@ -170,6 +170,9 @@ end
 -- The train's nose halts at the stop's node, so the spots run back from there.
 local platforms = {}
 
+-- Stations where nobody waits, with one employee: the one at the ticket window or information desk.
+local NOBODY_WAITS = { ['0:4153'] = true, ['0:2925'] = true, ['0:2357'] = true }     -- Sandy Shores, Downtown Los Santos both ways
+
 -- Platforms measured on the spot, where the ground beside the track says too little. `from` is the
 -- end nearest the stop, `to` the other end, both at the edge. `benches`: every bench on it.
 local MEASURED = {
@@ -412,6 +415,7 @@ function AddPlatforms(trackIndex, track)
         local key = station.node and trackIndex .. ':' .. station.node
         if key then
             local line = MEASURED[key]
+            if NOBODY_WAITS[key] and line and line.hall then line.hall.guards, line.hall.walkers = nil, {} end
             local spots = line and line.from and spotsOn(line) or spotsBeside(track, station.node, station.side or 1, trackIndex == 0 and RANGE.country or RANGE.metro)
             local mid = spots[#spots // 2 + 1]
             if mid then
@@ -454,6 +458,7 @@ function RefreshPlatforms(crowds, where, all)
             local many = stop.benches and now.seated or now
             local crowd = { seed = math.random(1, 0x3FFFFFFF), time = now.name, stand = between(many.stand),
                 bench = stop.benches and between(many.bench) or 0, hall = stop.hall and between(many.hall) or 0 }
+            if NOBODY_WAITS[stop.key] then crowd.stand, crowd.bench, crowd.hall = 0, 0, 0 end
             local own = crowd.hall > 0 and CROWDS.ours[stop.key] or {}
             local some = math.min(#own, 2)
             crowd.people = pick(stop.area, 'platform', crowd.stand + crowd.bench + crowd.hall - some, met, now.rough, now.roughMost)

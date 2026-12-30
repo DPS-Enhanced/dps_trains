@@ -51,18 +51,18 @@ config.startLocations = {
 }
 
 if TrainVariations.bulletOn then
-    -- THE BIG LOOP (track 0): two AERION bullet trains, half the loop apart. The speed on
+    -- THE BIG LOOP (track 0): two AERION bullet trains, half a lap apart in time (server/timetable.lua). The speed on
     -- the way round is set in server/CTrain.lua (SPEED_ZONES, OPEN_SPEED).
     -- Only while prompt_train_bullet runs (shared/variations.lua).
     config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 29.5}
-    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(1364.100, -951.286, 56.269), direction = true, speed = 29.5}
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = BULLET, coords = vec3(673.375, -1151.080, 23.436), direction = true, speed = 29.5}
 end
 
 if TrainVariations.streakOn then
-    -- THE BIG LOOP (track 0): two Streak passenger trains, half the loop apart.
+    -- THE BIG LOOP (track 0): two Streak passenger trains, half a lap apart in time.
     local STREAK = TrainVariations.streak
     config.startLocations[#config.startLocations + 1] = {index = 0, variation = STREAK, coords = vec3(1084.480, 3231.450, 39.256), direction = true, speed = 23.1}
-    config.startLocations[#config.startLocations + 1] = {index = 0, variation = STREAK, coords = vec3(1364.100, -951.286, 56.269), direction = true, speed = 23.1}
+    config.startLocations[#config.startLocations + 1] = {index = 0, variation = STREAK, coords = vec3(673.375, -1151.080, 23.436), direction = true, speed = 23.1}
 end
 
 --- Should the Metro have a NPC Driver

@@ -47,6 +47,17 @@ config.trainBlipName = "Train"
 --- If false the trains will never stop at this (or other defined) stations 
 config.shouldStopAtStations = false  -- DPS Enhanced: freight passes stations; it carries no one
 
+--- The freight's own stops on the big loop, northbound (DPS 2026-12-30). At each it stands until it is
+--- midway between the passenger trains again, for this many seconds. Keep the longest under 120: a train
+--- that stands longer is taken for stuck and removed (server/main.lua).
+config.stopShortest = 30
+config.stopLongest = 100
+config.stops = {
+    { name = 'lumber yard', node = 454 },
+    { name = 'Quarry',      node = 1464 },
+    { name = 'power plant', node = 1693 },
+}
+
 config.startLocations = {
     -- DPS Enhanced: two of the game's own mixed freight sets (freight_config2: containers, grain,
     -- tanker) on the big loop, half the loop apart, the same spots the bullet trains use.
@@ -56,9 +67,9 @@ config.startLocations = {
 }
 
 if TrainVariations.bulletOn or TrainVariations.streakOn then
-    -- One freight, a quarter of the loop from each passenger train (configs/metro.lua).
+    -- One freight, a quarter of a lap in time from each passenger train (configs/metro.lua).
     config.startLocations = {
-        {coords = vec3(2628.670, 5456.280, 61.076), direction = true, variation = 2, speed = 20.0, doors = false},
+        {coords = vec3(3008.100, 4112.840, 56.872), direction = true, variation = 2, speed = 20.0, doors = false},
     }
 end
 

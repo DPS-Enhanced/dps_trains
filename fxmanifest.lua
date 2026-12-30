@@ -5,7 +5,7 @@ game 'gta5enhanced'
 
 name 'dps_trains'
 author 'DPS Enhanced'
-version '2.12.1'
+version '2.13.0'
 
 description 'DPS Enhanced railway: the game metro on the city line, passenger trains and freight on the big loop'
 
@@ -57,6 +57,7 @@ server_scripts
 {
     'server/CTracks.lua',
     'server/crowd.lua',  -- DPS 2026-12-27: which area's people ride a train; before CTrain
+    'server/timetable.lua',  -- DPS 2026-12-30: keeps the big loop's trains apart in time; before CTrain
     'server/CTrain.lua',
     'server/stationpa.lua',  -- DPS 2026-12-28: when the station speakers say what; before main
     'server/main.lua',
