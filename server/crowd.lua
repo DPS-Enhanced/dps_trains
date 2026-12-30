@@ -55,9 +55,8 @@ end
 -- ============================================
 -- The time of day
 -- ============================================
--- The time every player sees, in minutes. Nothing on the server sets it: the game's clock starts at
--- 7:00 when the server does, and two real seconds are one minute.
-local function minutesNow() return (7 * 60 + GetGameTimer() // 2000) % 1440 end
+-- The time players see, in minutes, /noon and /time included: dps_core keeps the clock.
+local function minutesNow() return exports.dps_core:GameMinutes() % 1440 end
 
 local said
 local function timeOfDay(area, key)
