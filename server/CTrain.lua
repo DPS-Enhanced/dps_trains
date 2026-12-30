@@ -90,11 +90,14 @@ function DPS_LineSpeed(train)
 
     local pace = 1.0
     if not train.stopsAtStation then
-        pace = math.max(0.5, math.min(1.0, math.floor(gap / ideal * 10) / 10))  -- in tenths, so it is not resent every second
+        -- in time, not nodes: server/timetable.lua (DPS 2026-12-30)
+        pace = DPS_TimetablePace(train) or math.max(0.5, math.min(1.0, math.floor(gap / ideal * 10) / 10))
     end
     -- Closing in: ease off well before the full stop at 40 nodes (server/main.lua). A node is ~23 ft.
     if gap < 80 then pace = math.min(pace, 0.35) elseif gap < 140 then pace = math.min(pace, 0.6) end
-    return speed * pace
+    speed = speed * pace
+    local most = not train.stopsAtStation and DPS_FreightStop(train)
+    return most and math.min(speed, most) or speed
 end
 
 ---Gap-regulated dwell, shared by BOTH the materialised station stop and the
@@ -109,6 +112,10 @@ end
 ---@param baseDwell number
 ---@return number
 function DPS_RegulatedDwell(train, baseDwell)
+    -- The big loop keeps its trains apart in time (server/timetable.lua); the rest count nodes, below.
+    local timed = DPS_TimetableDwell(train)
+    if timed then return timed end
+
     local gapAhead, ideal = gapToTrainAhead(train)
     if not gapAhead then return baseDwell end
 
@@ -501,15 +508,13 @@ local function RemoveTrains(train, carriages)
             DeleteTrain(id)
         else
             DeleteEntity(id)
-            if carriages then
-                for i=1, #carriages do
-                    local carriage = GetEntityFromNetworkId(carriages[i])
-                    if DoesEntityExist(carriage) then
-                        DeleteEntity(carriage)
-                    end
-                end
-            end
-        end 
+        end
+    end
+
+    -- DPS 2026-12-30: always the carriages too. DeleteTrain was trusted to take them, but they stayed.
+    for i = 1, #(carriages or {}) do
+        local carriage = NetworkGetEntityFromNetworkId(carriages[i])
+        if carriage ~= 0 and DoesEntityExist(carriage) then DeleteEntity(carriage) end
     end
 end
 
@@ -734,6 +739,7 @@ function Train:UpdatePosition()
     -- (zone speed, e.g. 28 on track 0), not the raw config speed — keeps the
     -- two physics on one clock structurally rather than by coincidence.
     local budget = DPS_LineSpeed(self) * dt
+    if budget <= 0.0 then return end        -- the freight, standing at its stop
     local guard = 0
 
     repeat
@@ -1190,16 +1196,18 @@ function Train:Remove()
 
     self.private.entitySettled = false
 
-    if not DeleteTrain then
-        if self.carriages then
-            for i = 1, #self.carriages do
-                local carriage = self.carriages[i]
-                if carriage and DoesEntityExist(carriage) then
-                    DeleteEntity(carriage)
-                end
-            end
+    -- DPS 2026-12-30: this ran only without DeleteTrain, which was trusted to take the whole train.
+    -- Only the engine went: a freight train's five carriages stood there until the stray sweep, up to
+    -- a minute later. The state bag says the car is still this train's, in case its number was reused.
+    local left = 0
+    for i = 1, #(self.carriages or {}) do
+        local carriage = self.carriages[i]
+        if carriage and DoesEntityExist(carriage) and Entity(carriage).state.e_trncrg == self.id then
+            DeleteEntity(carriage)
+            left = left + 1
         end
     end
+    if left > 0 then lib.print.info(("Train %i removed, with %i carriages the engine left behind"):format(self.id, left)) end
     self.carriages = nil
 
 

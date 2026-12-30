@@ -153,24 +153,13 @@ local function RemoveTrains(data)
     local train = GetEntityFromNetworkId(data.train)
 
     if DoesEntityExist(train) then
-        if DeleteTrain then
-            DeleteEntity(train)
-            --DeleteTrain(train)
-        else
-            DeleteEntity(train)
-            if data.carriages then
-                for i=1, #data.carriages do
-                    local carriageId = data.carriages[i]
-                    if carriageId then
-                        local carriage = GetEntityFromNetworkId(data.carriages[i])
-                        if DoesEntityExist(carriage) then
-                            DeleteEntity(carriage)
-                        end
-                    end
-                end
-            end
+        DeleteEntity(train)
+    end
 
-        end
+    -- DPS 2026-12-30: always the carriages too, they do not go with the engine.
+    for i = 1, #(data.carriages or {}) do
+        local carriage = NetworkGetEntityFromNetworkId(data.carriages[i])
+        if carriage ~= 0 and DoesEntityExist(carriage) then DeleteEntity(carriage) end
     end
 end
 

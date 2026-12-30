@@ -55,8 +55,11 @@ tracking that everything here is built on. This is the Enhanced build of
   rider who stands up is watched for a second and a half and caught if the floor
   does not hold (2.3.3, not yet seen in game).
 - **Trains keep their distance on the big loop** (2.2.0). Passenger trains wait
-  longer at a station when the train ahead is close. The freight has no stops, so
-  it drops its speed, down to half, until its gap is right. Any train eases off
+  longer at a station when the train ahead is close. With a passenger train pack the
+  gaps are kept in time, not distance (`server/timetable.lua`, 2.13.0): the two
+  passenger trains half a lap apart, the freight midway between them. The freight
+  drops its speed, down to half, and stands at its own three stops (`config.stops`
+  in `configs/freight.lua`) until its gap is right. Any train eases off
   about 3,200 ft behind the one ahead and stops about 900 ft behind it.
 - **The bucket fix is built in** (`server/bucketfix.lua`, was `dps-bucketfix`).
   A train is only offered to players in routing bucket 0. Anyone left in bucket
@@ -173,7 +176,8 @@ all inside it.
 
 **On its own.** With `ox_lib` and `dps_npc` you get three metros on the city line and two of
 the game's freight trains on the big loop. The metros stop at stations and open
-their doors. The freight passes stations and keeps its doors shut. Every train
+their doors. The freight passes stations and keeps its doors shut; it has its own stops at the lumber yard,
+the Quarry and the power plant. Every train
 carries an NPC driver. Small station blips show on the map. Staff get
 `traindebug`, `boarddebug` and `trainspace` in the server console.
 
@@ -478,6 +482,7 @@ the server console. Use it after adding track data.
 
 ## Recent changes
 
+- **30 December 2026. 2.13.0.** The big loop keeps a timetable: its two passenger trains stay half a lap apart in time, and the freight stays midway between them. The freight stops at the lumber yard, the Quarry and the power plant for 30 to 100 seconds, longer when it needs to fall back into its place. Carriages are always removed with their engine. Nobody waits at Sandy Shores or Downtown Los Santos any more; one employee stays. Checked in a simulation of the loop and on a server without players. Not yet ridden in game.
 - **29 December 2026. 2.12.1.** The crowds follow `/noon` and `/time` too. The clock comes from `dps_core` (0.10.0 or newer). Not seen in game yet.
 - **28 December 2026. 2.12.0.** Station speakers at Los Santos, Sandy Shores and Paleto Bay: a chime and the words for the train that is really coming, 5 and 2 minutes before, when it comes in (with its track in Los Santos) and when it leaves. Everybody at the station hears the same line at the same moment, from the nearest speaker; people on the train hear the train's own voice instead. Uses the recordings in `prompt_audio`; without it the stations stay silent. Test: `lua5.4 tests/stationlines.lua`. Not yet heard in game.
 - **28 December 2026. 2.11.1.** A passenger train could drive through a stop, seen at Los Santos on the way in: a train that came back into view still thought it had made that stop. It starts fresh now, brakes again after waiting for a train ahead, and halts when it rolls over a stop. Not yet seen in game.

@@ -215,6 +215,26 @@ local function IterateChainLink(train, cb)
     end
 end
 
+---DPS 2026-12-30: a train that was made but cannot be handed to the server is taken away again. It used
+---to stay, driver and all, and `creatingTrains` hid it from the stray sweep.
+---@param train number
+---@param driver number?
+local function AbandonTrain(train, driver)
+    local cars = { train }
+    if DoesEntityExist(train) then
+        IterateChainLink(train, function(carriage) cars[#cars + 1] = carriage end)
+    end
+    if driver and DoesEntityExist(driver) then DeleteEntity(driver) end
+    if DoesEntityExist(train) then DeleteMissionTrain(train) end
+    for _, car in ipairs(cars) do
+        creatingTrains[car] = nil
+        if DoesEntityExist(car) then
+            SetEntityAsMissionEntity(car, true, true)
+            DeleteEntity(car)
+        end
+    end
+end
+
 local function ApplyTrainFixes(train)
     SetVehicleCanBreak(train, false)
     SetEntityProofs(train, true, true, true, true, true, true, true, true)
@@ -314,6 +334,7 @@ RegisterNetEvent("Ehbw-Trains:createTrainEntity", function (coordinates, data)
 
     if serverData.train == -1 then
         lib.print.error(("Failed to network train engine"))
+        AbandonTrain(train)
         TriggerServerEvent("Ehbw-Trains:releaseCandidate", data.id, 7)
         activeCreation = nil
         return
@@ -336,18 +357,20 @@ RegisterNetEvent("Ehbw-Trains:createTrainEntity", function (coordinates, data)
         SetTrainSpeed(train, 0.0)
     end
 
+    local driver
     if data.hasNPC and config[data.type].npcModel then
         lib.print.debug("Train creating npc driver")
         lib.requestModel(config[data.type].npcModel)
         local npcDriver = CreatePedInsideVehicle(train, 0, config[data.type].npcModel, -1, true, true)
+        driver = npcDriver
         lib.print.debug(("Created npc driver with id %i"):format(train))
         serverData.npc = AwaitUntilTrainIsValidNetEnt(npcDriver)
         lib.print.debug(("NPC driver assigned network id %i"):format(serverData.npc))
     end
 
     if not shouldCreationProceed(coordinates, data, train) then
+        AbandonTrain(train, driver)
         activeCreation = nil
-        DeleteMissionTrain(train)
         return
     end
 
@@ -363,6 +386,7 @@ RegisterNetEvent("Ehbw-Trains:createTrainEntity", function (coordinates, data)
 
     serverData.carriageCount = carriageCount
     if #serverData.carriages ~= carriageCount then
+        AbandonTrain(train, driver)
         activeCreation = nil
         lib.print.debug(("One or more train carriages failed to network, expected %i carriages, got %i carriages"):format(carriageCount, #serverData.carriages))
         TriggerServerEvent("Ehbw-Trains:releaseCandidate", data.id, 6)
